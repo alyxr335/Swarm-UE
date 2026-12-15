@@ -1,0 +1,74 @@
+{
+  "name": "纳米布沙漠 · Sossusvlei",
+  "projection": "EPSG:3857",
+  "coordinateReference": "WGS 84",
+  "world": {
+    "width": 1600,
+    "height": 1067
+  },
+  "bounds": [
+    1697513.5241571942,
+    -2847126.4295662446,
+    1712189.4335879479,
+    -2837342.4899457423
+  ],
+  "gridWidth": 768,
+  "gridHeight": 512,
+  "imageDate": "2025-06-29",
+  "imageSource": "Contains modified Copernicus Sentinel data (2025), processed by ESA / Element 84",
+  "imageItem": "S2B_33JWN_20250629_0_L2A",
+  "imageMetadata": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_33JWN_20250629_0_L2A",
+  "imageUrl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/33/J/WN/2025/6/S2B_33JWN_20250629_0_L2A/TCI.tif",
+  "imageSourceCrs": "EPSG:32733",
+  "imageNativeResolutionM": 10,
+  "demSource": "Mapzen / Tilezen Terrain Tiles; global SRTM / GMTED2010 courtesy USGS",
+  "demAttributionUrl": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+  "demEncoding": "Terrarium: R*256 + G + B/256 - 32768 m",
+  "demDatum": "Source vertical datum; not independently surveyed or harmonized for flight use",
+  "demGridSpacingM": 17.36,
+  "demBrowserQuantizationM": 1,
+  "demRangeM": [
+    515,
+    921
+  ],
+  "demUrls": [
+    {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4443/4676.png",
+      "sha256": "c9af134574c5299fd67ac21801b03cd7edcbe00dbd04588e6a142feb6a8d23ee"
+    },
+    {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4444/4676.png",
+      "sha256": "f438b5037c419e8868f53aef443b5b14a4315b804ab304eb47709ed9e6c4a9ca"
+    },
+    {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4445/4676.png",
+      "sha256": "2c5ddbaea7a06d432c80a11fa5555006c699acf997faf9f2cf4b052c998a2bdd"
+    },
+    {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4443/4677.png",
+      "sha256": "929735a7534d1a88aa114fbfe584c1a1a6ba86c76a445d44dbbf08da6a509678"
+    },
+    {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4444/4677.png",
+      "sha256": "f445b52570ae97209879ffe3580092f82d9a00d026c907da46f638dde88a8b64"
+    },
+    {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4445/4677.png",
+      "sha256": "14b90a97c93544aa861025dc973424528073923d154f5fff897e47fa009e2f76"
+    }
+  ],
+  "acquiredOn": "2026-11-22",
+  "contourIntervalM": 50,
+  "boundsWgs84": [
+    15.2490234375,
+    -24.766784522874435,
+    15.380859375,
+    -24.68695241199915
+  ],
+  "limits": [
+    "Offline study area only; no global tiles",
+    "Historical imagery and DEM, not real time",
+    "DEM values are estimates; no obstacle clearance or safe-flight claims",
+    "Aircraft positions and AGL remain local simulation values"
+  ]
+}

@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>SwarmCC · 异构显示测试</title><link rel="stylesheet" href="styles.css"><style>
+body{height:auto;min-height:100dvh;overflow:auto;padding:clamp(14px,3vw,58px);background:#10222e}
+main{width:min(1330px,100%);margin:auto}header,nav,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:22px;border-bottom:1px solid var(--line)}header b{font:600 15px Consolas;color:var(--mint)}
+h1{font-size:24px;margin:8px 0}p{color:var(--muted);font-size:13px;line-height:1.8}nav{margin:20px 0;gap:10px}select,input{max-width:150px;font-size:14px}
+[hidden]{display:none!important}#grid{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;align-content:start}
+#grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px Consolas;padding:3px 0;min-height:44px;background:#193845;color:var(--mint);border:1px solid #355966}
+#grid .warn{color:var(--amber);background:#423c2a}#grid .lost{color:var(--danger);background:#4c2c3c}#grid [aria-pressed=true]{outline:2px solid white;outline-offset:0}
+#grid small{font:11px Consolas;margin-top:1px}article{display:grid;grid-template-columns:1fr 270px;gap:26px}
+aside{border-left:1px solid var(--line);padding-left:22px}h2{font-size:17px;margin-bottom:10px}
+output{display:block;color:var(--mint);font:600 23px/1.6 Consolas;margin:10px 0}
+section{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}#legend{margin:8px 0 16px}
+@media(max-width:950px){article{grid-template-columns:1fr}#grid{grid-template-columns:repeat(10,1fr)}aside{border:0;padding:0}}@media(max-width:530px){#grid{grid-template-columns:repeat(6,1fr)}}
+</style></head><body><main>
+<header><div><b>SwarmCC　/　DISPLAY LAB</b><h1>异构节点显示测试</h1><p>独立合成数据，每秒更新 5 次。此页不读取 UE 状态，也不发送操作。</p></div><div><output id="total">224 / 224</output><p>可见节点 / 全部样本</p></div></header>
+<nav><select id="type" aria-label="节点类型"><option value="">全部类型</option></select><select id="status" aria-label="状态"><option value="">全部状态</option><option value="warn">关注</option><option value="lost">离线</option><option value="ok">正常</option></select><input id="query" placeholder="查找编号" aria-label="查找编号"><button id="pause">暂停更新</button><button id="reset">重新计时</button><span id="counts"></span></nav>
+<p id="legend"></p><article><div id="grid"></div><aside>
+<section><h2>刷新耗时</h2><output id="perf">采样中</output><p id="stats"></p><p>从生成一批数据到连续两次动画帧回调，估算前端显示耗时。只统计前台最近 300 批，切走后暂停采样。</p></section>
+<section><h2>节点详情</h2><output id="selected"></output><p id="detail"></p></section>
+<p>绿色为正常，黄色 ! 表示关注，红色 × 表示离线。选择编号查看类型字段。</p><p>此测试无法证明 224 节点的 UE 性能、网络延时或端到端刷新达标。</p>
+</aside></article></main><script src="lab.js"></script></body></html>

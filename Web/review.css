@@ -1,0 +1,115 @@
+/* Compact inspection workspace. Keep the upper-screen controls independent. */
+body:not(.upper-page) .app-header{min-height:56px;height:56px;gap:16px;padding:0 18px}
+.load-link{font-size:13px;color:var(--blue);text-decoration:none;white-space:nowrap}
+.load-link:hover{text-decoration:underline}
+.app-header button{min-height:36px;font-size:13px}
+#nativeRate{font:13px Consolas,monospace;color:var(--mint)}
+#lowerScreen{grid-template-columns:minmax(0,1fr) var(--inspector,398px)}
+.inspector{position:relative;min-width:0}
+.resize-grip{position:absolute;top:0;left:-6px;width:12px;height:100%;cursor:ew-resize;touch-action:none;z-index:7}
+.resize-grip:after{content:"";position:absolute;top:44%;left:4px;height:58px;width:4px;background:#6b909a;border-radius:6px}
+.resize-grip:hover:after,.resize-grip:focus-visible:after{background:var(--mint)}
+.object-heading{padding:12px 18px;gap:6px}
+.object-heading .section-kicker{display:none}
+.object-heading h2{font:600 22px "Segoe UI",sans-serif;display:inline-block;margin:0 10px 0 0}
+#selectedGroup{display:inline-block}
+.object-heading select{width:94px;padding:5px}
+.telemetry-strip{padding:8px 0;margin:0 18px}
+.telemetry-strip b{font:600 21px/1.35 "Segoe UI",sans-serif}
+.panel-tabs{padding:0 9px}
+.panel-tabs button{padding:7px 2px;font-size:13px;min-height:42px}
+#alertCount{font-size:11px;background:#68364a;color:#ffd6dd;border-radius:3px;padding:1px 3px}
+.panel-content{padding:14px 18px}
+.panel-content .section-head{margin-bottom:6px}
+.panel-content .note{margin:6px 0 10px;line-height:1.55}
+.manual-status{min-height:27px;font-size:12px;padding:6px 0}
+#panel-control .field{display:flex;align-items:center;gap:16px;margin:4px 0}
+#manualSpeed{margin:0;width:auto;flex:1;min-height:36px;padding:5px}
+.flight-controls{margin:12px 0;gap:26px}
+.direction-pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,52px);gap:6px}
+.direction-pad button,.vertical-pad button{padding:2px!important;min-height:44px}
+[data-move] small{margin-top:0}
+.vertical-pad button{height:76px}
+.receipt{min-height:36px;padding:9px 18px}
+.map-pane{container-type:inline-size}
+.map-pane #map{height:calc(100% - 112px);background:#172e3a}
+.map-context{inset:14px 16px auto;flex-direction:row;gap:6px}
+.map-context h1{font-size:19px}
+.map-context p{margin-top:2px;font-size:12px}
+.map-context .core-actions{margin-top:9px}
+#observeAll{display:none}
+.map-rail{left:16px;top:125px;gap:6px}
+.map-layers{top:72px;right:16px;width:155px}
+.map-layers[open]{max-height:calc(100% - 86px);overflow:auto}
+.map-layers summary{padding:6px 10px;min-height:38px}
+.terrain-legend{bottom:163px;left:16px;width:206px;padding:7px 10px}
+.terrain-legend small{display:none}
+.map-bottom{left:0;right:0;bottom:112px;padding:6px 16px;border-radius:0;gap:6px;font-size:11px;border:0}
+.draw-hint{top:auto;bottom:154px;left:26%;right:6%;padding:6px;font-size:12px}
+.map-marker text{stroke:#0c2735;stroke-width:4px;cursor:pointer}
+.edit-point{pointer-events:auto;cursor:grab}
+.fleet-dock{position:absolute;bottom:0;left:0;right:0;height:112px;padding:5px 14px 9px;background:#102532;border-top:1px solid #365361}
+.fleet-tools,.unit-head,.ticks{display:flex;align-items:center}
+.fleet-tools{gap:10px;margin-bottom:4px}
+.fleet-tools button{background:none;color:var(--mint);border:none;padding:2px 4px;min-height:28px;font-size:12px}
+.fleet-tools button:hover{background:var(--raised)}
+#fleetInfo{font-size:12px;color:#d1e1e6}
+#matrixOpen{margin-left:auto}
+#fleetStrip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(105px,1fr);overflow-x:auto;gap:7px;scrollbar-width:thin}
+.fleet-unit{min-width:0;text-align:left;padding:6px 10px;background:#193541;border:1px solid #395967;font-size:12px}
+.fleet-unit.current{border-color:var(--mint);background:#214650}
+.fleet-unit strong{font-size:14px}
+.unit-head span{margin-left:8px;color:#c6dbe3}
+.unit-head b{margin-left:auto;font-weight:600}
+.ticks{gap:2px;margin:5px 0}
+.ticks i{flex:1;height:5px;background:#72b9ab}
+.ticks .lost{background:var(--danger)}
+.ticks .attention{background:var(--amber)}
+.fleet-unit small,.graph-step>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fleet-unit small{color:#c0d5de;font-size:11px}
+.review-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.review-filters>*{min-width:0;font-size:13px;min-height:36px;padding:6px}
+.review-snapshot{margin:12px 0;padding:8px 12px;font-size:12px;border-left:2px solid var(--mint);background:#102733}
+.review-snapshot button{min-height:30px;padding:3px 8px;font-size:12px}
+.review-snapshot p{font-size:11px;color:var(--muted)}
+#pastTime{min-height:26px;accent-color:var(--mint);padding:0;width:100%}
+#nodeGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#nodeGrid h4{grid-column:1/-1;font-size:12px;color:#bfd7de;margin:6px 0 2px}
+#nodeGrid button{padding:0;min-height:36px;font:600 14px Consolas,monospace;color:var(--mint)}
+#nodeGrid .lost{color:var(--danger);background:#542f40}
+#nodeGrid .attention{color:var(--amber);background:#51452c}
+#nodeGrid [aria-pressed=true]{border-color:white}
+.alert-list{margin-top:10px}
+.alert-card{padding:10px 0}
+.alert-event{margin:6px 0}
+#mcGraph{max-height:210px;display:block;background-image:radial-gradient(#416471 0.7px,transparent 0.9px);background-size:14px 14px;padding:12px;scrollbar-width:thin}
+.graph-plane{position:relative;margin:0 auto}
+.graph-plane svg{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;fill:none;stroke:#94b6c4;stroke-width:2}
+.graph-plane .completed{color:var(--mint);stroke:var(--mint)}
+.graph-plane .running,.graph-plane .executing,.graph-plane .paused{color:var(--amber);stroke:var(--amber)}
+.graph-plane .failed,.graph-plane .blocked{color:var(--danger);stroke:var(--danger)}
+.graph-step{position:absolute;text-align:left;width:184px;height:70px;padding:5px 10px;font-size:12px;background:#1e3c4b;border-left:3px solid currentColor;line-height:1.55}
+.graph-step[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:2px}
+.graph-step small{color:#bbced6}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:no-preference){.graph-plane path:is(.running,.executing){stroke-dasharray:9 7;animation:flow 1s linear infinite}}
+@container (max-width:700px){.map-bottom #coverageReadout,.terrain-legend{display:none}.map-context .segmented button{min-height:34px;padding:5px 7px;font-size:12px}.map-legend{gap:7px}.fleet-unit{padding:6px}.fleet-unit .unit-head span{margin-left:4px}}
+@container (max-width:510px){.map-context p,.map-bottom #mapScale,.map-context h1,#fleetInfo{display:none}.map-context{flex-wrap:wrap}.map-rail{top:104px}.map-layers{top:104px}.map-context .core-actions{margin-top:0}.map-pane .map-bottom{padding:5px}.map-bottom{bottom:122px}.fleet-dock{height:122px}.fleet-tools #matrixOpen{display:block}.map-context .segmented{max-width:none}.map-rail button{width:36px;min-height:36px}}
+@media(max-width:1100px){.app-header .screen-role,.app-header .environment{display:none}.top-health{gap:10px}}
+@media(max-height:760px){.terrain-legend{display:none}.object-heading{padding:7px 14px}.flight-controls{margin:6px 0}.panel-content{padding-top:9px}.telemetry-strip{padding:4px 0}.direction-pad{grid-template-rows:repeat(3,48px)}}
+@media(max-width:800px){body:not(.upper-page) .app-header{height:auto;gap:8px;min-height:70px;padding:8px}.resize-grip{display:none}.map-pane{height:76vh;min-height:540px}.app-header .brand{margin-right:auto}.load-link{font-size:12px}.panel-tabs button{font-size:12px}.panel-scroll{flex:1 0 auto}.mission-workspace .mc-page{padding:10px}.mc-aircraft{grid-template-columns:repeat(6,1fr)}}
+
+
+.snapshots{margin-top:10px;gap:8px}
+#mcDiff{max-width:340px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#panel-control .facts{margin:6px 0}
+#panel-control .facts>div{padding:5px 0}
+#panel-control .button-row button{min-height:38px}
+#lab [hidden],[hidden]{display:none!important}
+
+#selectionBox{position:absolute;pointer-events:none;border:2px solid var(--mint);background:#8ad8c51f;z-index:3}
+#boxMode[aria-pressed=true]{background:var(--mint);color:var(--bg)}
+.map-pane #map.boxing{cursor:crosshair}
+.point-edit{margin-top:10px;padding:10px;background:#102733;font-size:13px}
+.point-edit summary{cursor:pointer;color:var(--mint)}
+@container(max-width:590px){#fleetInfo{display:none}.fleet-tools{gap:4px}}

@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "layerId": 11,
+      "layerName": "1.2m Resolution Metadata",
+      "displayFieldName": "NICE_NAME",
+      "value": "Vivid",
+      "attributes": {
+        "OBJECTID": "3555755",
+        "Shape": "Polygon",
+        "SRC_DATE": "20251207",
+        "SRC_RES": "0.34",
+        "SRC_ACC": "5",
+        "SAMP_RES": "1.2",
+        "SRC_DESC": "LG02",
+        "MinMapLevel": "12",
+        "MaxMapLevel": "17",
+        "NICE_NAME": "Vivid",
+        "DrawOrder": "80",
+        "SRC_DATE2": "12/7/2025",
+        "NICE_DESC": "Vantor",
+        "Shape_Length": "167779.622139",
+        "Shape_Area": "650310160",
+        "BlockName": "Vivid_Standard_NA03_26Q1",
+        "ReleaseName": "Raster Basemaps 2026.R05"
+      }
+    }
+  ]
+}

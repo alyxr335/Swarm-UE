@@ -1,0 +1,17 @@
+[
+  {
+    "File": "Check-Environment.ps1",
+    "Errors": [],
+    "Valid": true
+  },
+  {
+    "File": "Distribution.Common.ps1",
+    "Errors": [],
+    "Valid": true
+  },
+  {
+    "File": "Start-Demo.ps1",
+    "Errors": [],
+    "Valid": true
+  }
+]

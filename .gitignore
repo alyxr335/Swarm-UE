@@ -1,0 +1,31 @@
+Binaries/
+Intermediate/
+Intermediate-first-attempt/
+Saved/
+DerivedDataCache/
+.vs/
+*.log
+*.sln
+*.slnx
+runtime.pid
+
+# Local configuration and generated files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.user
+.idea/
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Original reference material kept locally
+/docs/技术方案3-来源.json
+/docs/技术方案3-原文提取.txt

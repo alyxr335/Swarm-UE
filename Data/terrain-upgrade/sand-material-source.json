@@ -1,0 +1,45 @@
+{
+  "assetId": "aerial_beach_01",
+  "assetTitle": "Aerial Beach 01",
+  "provider": "Poly Haven",
+  "author": "Rob Tuytel",
+  "assetPage": "https://polyhaven.com/a/aerial_beach_01",
+  "filesApi": "https://api.polyhaven.com/files/aerial_beach_01",
+  "license": "CC0 1.0 Universal",
+  "licensePage": "https://polyhaven.com/license",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "retrievedDate": "2026-12-07",
+  "surfaceWidthM": 30,
+  "dimensionsPx": [2048, 2048],
+  "files": [
+    {
+      "localFile": "sand-detail.jpg",
+      "kind": "Diffuse / base color",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_diff_2k.jpg",
+      "bytes": 457152,
+      "officialMd5": "b06496ad69bc0587e03e9cbcf9a80d76",
+      "verifiedMd5": "b06496ad69bc0587e03e9cbcf9a80d76",
+      "sha256": "1803d7e2861b304bea6d2e124dcd4c657fcb93843b84c17bb2db98ce48a87e4e",
+      "importRecommendation": "sRGB enabled; default color compression; repeating 30 m world-space surface detail"
+    },
+    {
+      "localFile": "sand-normal.jpg",
+      "kind": "DirectX tangent-space normal",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_nor_dx_2k.jpg",
+      "bytes": 867539,
+      "officialMd5": "7f96192dea9570c3fb0c7b30d3505769",
+      "verifiedMd5": "7f96192dea9570c3fb0c7b30d3505769",
+      "sha256": "ab4467ef0a9959ba4abd91ce10cb36d9b2ff0eab8ff196308e2a624b4677e1c5",
+      "importRecommendation": "sRGB disabled; normal-map compression; DirectX normal convention; keep distance-faded subtle intensity"
+    }
+  ],
+  "intendedUse": "Generic repeating near-view sandy surface shading over the existing georeferenced satellite terrain, with distance fade. No displacement of existing DEM or aircraft coordinates.",
+  "truthBoundary": {
+    "isNamibSurvey": false,
+    "isGeoreferencedNamibImagery": false,
+    "isRealTimeCapture": false,
+    "isAiGeneratedOrUpscaled": false,
+    "changesTerrainElevation": false,
+    "statementZh": "近景沙纹采用 Poly Haven CC0 通用表面材质，并非纳米布当地实测纹理；原卫星影像、DEM 和坐标保持独立，不能据此提高地形测量精度声明。"
+  }
+}
