@@ -13,6 +13,7 @@ if (!(Test-Path -LiteralPath $demo) -or !(Test-Path -LiteralPath (Join-Path $web
 }
 # Add only Lab pages, never modify the packaged workbench or user-edited files.
 $files=@('station.html','station.css','station-core.js','station-map.js','station-monitor.js','station.js',
+    'station-planner.css','station-flow.js','station-planner.js',
     'study.html','study.css','study-model.js','study-import.js','study-scene.js','study.js')
 $manifest=Join-Path $web 'station-lab-hashes.json'
 $previous=if(Test-Path -LiteralPath $manifest){Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json}

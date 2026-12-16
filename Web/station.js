@@ -32,6 +32,7 @@
   function resetGroup(first,count){
     const next=C.cohort(state,first,count);
     ids=next;members=[...ids];marks={};tracks={};jobs=[];monitored=[];resetMap=true;
+    try{sessionStorage.setItem('station.cohort',JSON.stringify({session:state.sessionId,first,count}));}catch{}
     auxiliary?.close();
     $('fleet').style.setProperty('--n',count);
     $('fleet').replaceChildren(...ids.map(id=>{
@@ -106,7 +107,12 @@
     }
     state=s;lastRead=performance.now();
     if(fresh){
-      resetGroup(1,6);$('first').value=1;$('size').value=6;
+      let cohort;
+      try{cohort=JSON.parse(sessionStorage.getItem('station.cohort'));}catch{}
+      if(cohort?.session===s.sessionId){
+        try{resetGroup(cohort.first,cohort.count);}catch{resetGroup(1,6);}
+      }else resetGroup(1,6);
+      $('first').value=ids[0];$('size').value=ids.length;
       if(!warn)message('勾选成员，开始巡检。点机号可切换上屏。');
     }
     if(!connected){log('reconnect');showBanner('');}
@@ -152,12 +158,12 @@
       busy=false;render();
     }
   }
-  async function setView(mode,id){
+  async function setView(mode,id,order=ids){
     log('viewRequest',{vehicle:id,action:mode});
     const quad=mode==='quad', vehicleIds=mode==='overview'||quad?ids:[id];
     await send('selection',{vehicleId:id,vehicleIds});
     if(quad){
-      await send('channels',{vehicleIds:C.channels(ids,id)});
+      await send('channels',{vehicleIds:C.channels(order,id)});
       await send('nativeLayout',{layout:'quad'});
     }else await send('view',{mode,vehicleId:id});
   }
@@ -189,6 +195,7 @@
   $('all').onclick=()=>setMembers(members.length===ids.length?[]:[...ids]);
   $('only').onclick=()=>{if(ids.includes(focus()))setMembers([focus()]);};
   $('fit').onclick=()=>{map.fit();log('fit');};
+  $('fitRoutes').onclick=()=>{map.fit(true);log('fitRoutes');};
   for(const [id,factor] of [['plus',1.3],['minus',1/1.3]])$(id).onclick=()=>{map.zoom(factor);log('zoom',{factor});};
   $('setup').onclick=()=>{
     $('subject').value=subject;$('first').max=state.vehicles.length;$('first').value=ids[0];$('size').value=ids.length;
@@ -201,7 +208,7 @@
     try{
       const group=C.cohort(state,first,size);
       if(ids.join()!==group.join()){
-        if(ids.some(id=>['executing','paused'].includes(vehicle(id).taskStatus)))throw Error('本组仍有任务，请先结束任务再切组。');
+        if(planner.overlaps(ids)||ids.some(id=>['executing','paused'].includes(vehicle(id).taskStatus)))throw Error('本组仍有任务，请先结束任务再切组。');
         resetGroup(first,size);
       }
       subject=$('subject').value;
@@ -213,7 +220,7 @@
     $('health').className=offline?'bad':'good';
     $('health').textContent=offline?'UE 未连接':'● UE 本地仿真';
     $('fps').textContent=offline?'':Math.round(state.smoothedFPS||0)+' FPS';
-    for(const b of all('aside button, .card button, #setup, #record, #execute, #apply'))b.disabled=blocked;
+    for(const b of all('#liveTools button, .card button, #setup, #record, #execute, #apply'))b.disabled=blocked;
     $('record').disabled=!record&&blocked;
     $('record').classList.toggle('on',!!record);
     if(record)$('record').textContent='结束记录 · '+Math.floor(timing()/1000)+'s';
@@ -254,7 +261,7 @@
     $('all').textContent=members.length===ids.length?'清空':'全选';
     for(const b of all('[data-op]')){
       const action=b.dataset.op;
-      b.disabled=blocked||!members.length||(!state.running&&action!=='hover')||
+      b.disabled=blocked||planner.overlaps(members)||!members.length||(!state.running&&action!=='hover')||
         (['pause','resume'].includes(action)&&!C.targets(state,members,action).length);
     }
     $('receipts').disabled=!jobs.length;
@@ -273,7 +280,8 @@
       flag.textContent=progress+(mark==='ok'?'已通过':mark==='review'?'需复查':'未核查');
     }
     const paths=(pending?.action==='inspect'?pending.jobs:monitored).filter(j=>j.points).map(j=>j.points);
-    map.update({frame:state.coordinateFrame,group:visible,focus:id,scope:members,paths,tracks,reset:resetMap});resetMap=false;
+    const ui=planner.update(visible);
+    map.update({frame:state.coordinateFrame,group:visible,focus:id,scope:members,paths,tracks,ui,reset:resetMap});resetMap=false;
     if($('details').open&&$('details').dataset.mode==='receipt')showReceipts();
   }
   function preview(action){
@@ -314,6 +322,7 @@
   async function dispatch(p){
     await refresh();
     if(state.sessionId!==p.session)throw Error('UE 会话已变更，请重新预览。');
+    if(planner.overlaps(p.jobs.map(j=>j.id)))throw Error('成员正在执行任务图，请先核对进度。');
     const {action}=p;
     jobs=p.jobs;
     log('confirm',{action,ids:jobs.map(j=>j.id)});
@@ -440,9 +449,12 @@
   all('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   window.addEventListener('beforeunload',e=>{if(record){e.preventDefault();e.returnValue=true;}});
   addEventListener('keydown',e=>{
-    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return;
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select')||document.querySelector('dialog[open]'))return;
     if(/^[1-7]$/.test(e.key)&&ids[Number(e.key)-1])look(ids[Number(e.key)-1]);
   });
+  const planner=stationPlanner({$,setMembers,render,log,operate,send,refresh,setView,
+    get state(){return state;},get ids(){return ids;},get members(){return members;},
+    get blocked(){return frozen()||busy||!!pending;},get offline(){return frozen();}});
   render();
   if(local())poll();else showBanner('请双击项目根目录 Start-Station.cmd，连接 UE 原生窗口');
 })();

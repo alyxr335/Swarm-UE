@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwarmCC Lab 03 · 两条航线，一张任务图</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(1140px,92%);font:17px/1.85 "Segoe UI","Microsoft YaHei",sans-serif;background:#091721;color:#c3d6e4}
+header,section,footer{padding:42px 0;border-bottom:1px solid #354954}
+small{font:600 15px Consolas;letter-spacing:2px}small,a,b{color:#72edd6}h1,h2{line-height:1.3;color:#fff;margin:.45em 0}
+h1{font-size:clamp(32px,5vw,64px)}h2{font-size:clamp(24px,3vw,36px)}
+p,li{max-width:900px}figure{margin:22px 0 0}img{width:100%;border:1px solid #456171;border-radius:8px;display:block}
+figcaption{font-size:15px;margin-top:10px;color:#aabeca}em{color:#ffbe70;font-style:normal}
+button{font:inherit;border-radius:6px;padding:5px 15px;border:1px solid #3a586b;background:#152735;color:#d7e6eb;cursor:pointer;margin-right:6px}
+button[aria-pressed=true]{background:#72edd6;color:#062625}
+</style></head><body>
+<header><small>SWARMCC LAB　 /　 DESIGN NOTES　03　 /　 2026.12.17</small>
+<h1>两条航线，一张任务图</h1>
+<p>同一片巡检区，让 01 号向东，02 号向东北。先到的等另一架完成，一起停留 3 秒，再同时返航。操作者能在地图上改路线，在任务图上读进度，在 UE 上屏核实两架的视角。</p>
+<a href="../Start-Station.cmd">启动脚本位置</a>　 <a href="http://127.0.0.1:8765/station.html">本机 UE 运行时打开操作台</a>　 <a href="Station-Lab.html">上一期 · 固定巡检</a>
+</header>
+<section><small>01　 /　 ROUTE EDITOR</small><h2>把固定巡检变成可编辑的巡检</h2>
+<p>上版勾选多架后，每架在自己的起点附近绕一圈。新版保留「固定巡检」作为对照条件。选「航线规划」，点地图上的 01 号，再点「＋ 航线」，连续点两处以上。切回「点选」选择 02 号，再建另一条。</p>
+<div id="compare"><button data-img="plan" aria-pressed="true">新版 · 独立航线</button><button data-img="moving" aria-pressed="false">上版 · 固定巡检</button></div>
+<figure><img id="example" src="station-plan.png" alt="双屏操作台下屏"><figcaption id="caption">青色 N1 绑定 01，橙色 N2 绑定 02。勾选另一架后，原有绑定保持不变。</figcaption></figure>
+<p>拖航点可以调整位置，右键删除航点，支持撤销和重做。每条线可设速度和统一相对高度。「全线」把路线和当前机位一起放回视野。「绑定勾选」会替换当前节点的成员。多架共用一条线会飞向同一批点，要分开走就分别建线。</p>
+</section>
+<section><small>02　 /　 TASK GRAPH</small><h2>先画出「等谁」，再决定「何时走」</h2>
+<ol>
+<li>两条航线默认并行。进入「任务图」，选 N2，在「＋ 节点」中添加等待，默认 3 秒。</li>
+<li>点 N1 右侧的 ＋，再点等待节点 N3 左侧端口。此时 N3 同时等 N1、N2。也可在右侧点前序编号，重复点即可断开。</li>
+<li>在底栏勾选 01 和 02，选择 N3，再添加返航 N4。点「整理布局」检查顺序。闭环或同一架被安排到并行节点时，按提示修正。</li>
+<li>「校验并发布」把版本保存到本机 UE。点「派发」核对成员、航点和镜头，确认后才开始。修改已发布内容会产生新草稿，需要重新发布。</li>
+</ol>
+<figure><img src="station-graph.png" alt="两架并行巡检，汇合等待，再返航"><figcaption>UE 运行回读。白色待执行，<em>黄色执行中</em>，<b>绿色已完成</b>。切到其他页面不会中止任务。</figcaption></figure>
+</section>
+<section><small>03　 /　 MAP SCALE</small><h2>缩小地图，保留任务关系</h2>
+<p>默认按地图比例尺分级。远景分开任务群和待命成员，中景按节点与空间距离拆分，近景显示机号、高度、电量和轨迹。缩放进出使用不同阈值，避免在临界点反复切换。可从左上角固定某一层级。</p>
+<figure><img src="station-clusters.png" alt="任务群和待命组的范围与数量"><figcaption>同一份草稿固定在任务群层。两架已编组、四架待命。勾选数与编组数分别显示。</figcaption></figure>
+<p>「查看」点群展开，点机号切换上屏。「点选」可单选，Shift 加选，双击选择屏幕附近成员。可长按拖框，或直接切到「框选」。用「更多选机」按状态、机号、任务或收藏组选取。白圈表示上屏焦点，勾号表示当前任务候选。告警按飞机计数，异常与焦点可跨层显示。</p>
+</section>
+<section><small>04　 /　 LIVE FEEDBACK</small><h2>用回传判断执行到了哪一步</h2>
+<figure><img src="station-execution.png" alt="双航线执行中实时位置、机号和单机进度"><figcaption>画面来自独立运行版的下屏。上屏可跟随任务成员，或优先将任务成员排入四路。点底栏机号切换焦点，点任务图状态条返回编排页。</figcaption></figure>
+<p>在本机 UE 独立包中，测试记录了两架在不同方向上的位移、原生四路帧序号更新、暂停与续飞、刷新恢复、两条航线均完成后等待再返航，以及再次派发后终止并阻塞后续节点。测试时 UE 平滑帧率约 30 FPS。这是一次运行观测。</p>
+<p>任务图运行期间锁定编辑，暂停与终止针对整张图。实验记录的 JSON 包含发布快照与节点回读，CSV 提供事件摘要。草稿和收藏按机组保存在当前浏览器。UE 重启后旧发布版本失效，需重新核对并发布。</p>
+</section>
+<footer>仅用于本机 UE 虚拟巡检，沿用 5–7 架参与机组。没有自动避障、航线冲突消解或实机接入。界面是否降低认知负荷仍需通过用户实验检验。</footer>
+<script>
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for(const item of document.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===b));
+ document.querySelector('#example').src='station-'+b.dataset.img+'.png';
+ document.querySelector('#caption').textContent=b.dataset.img==='plan'?'青色 N1 绑定 01，橙色 N2 绑定 02。勾选另一架后，原有绑定保持不变。':'上版按预设路径绕行，各机独立执行。';
+};
+</script></body></html>
