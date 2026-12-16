@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwarmCC Lab 01 · 找到南岸的那一架</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09141d;color:#edf7fc;font:17px/1.82 "Microsoft YaHei",sans-serif}
+main{width:min(1080px,92%);margin:auto}header,section{padding:52px 0;border-bottom:1px solid #385062}
+header{padding-top:72px;background:repeating-linear-gradient(90deg,transparent 0 79px,#82dbce0a 79px 80px)}
+b,small,a{color:#75e5cc}small{font:600 15px Consolas,monospace;letter-spacing:2px}
+h1,h2{line-height:1.25;letter-spacing:-.02em;margin:16px 0}h1{font-size:clamp(38px,6vw,76px)}h2{font-size:clamp(26px,3vw,40px)}
+p{max-width:810px;color:#c2d2dd;margin:16px 0}figure{margin:26px 0 0}img{display:block;width:100%;border:1px solid #405361;border-radius:10px}
+figcaption{font-size:15px;color:#a5bdcc;margin-top:10px}a{text-underline-offset:5px}
+button,.cta{display:inline-block;font:inherit;padding:9px 20px;border:1px solid #48606e;background:#142635;color:#e2ecf4;cursor:pointer;text-decoration:none;margin:8px 4px 2px 0;border-radius:5px}
+button[aria-pressed=true],.cta{background:#70e5cc;color:#09251d;border-color:transparent;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:13px;border-bottom:1px solid #2b4352;text-align:left}th{color:#75e5cc}
+footer{padding:40px 0 80px;color:#9bb3c3;font-size:14px}code{color:#ffc679;overflow-wrap:anywhere}
+@media(max-width:620px){section{padding:28px 0}td,th{font-size:14px;padding:6px}button{font-size:15px}}
+@media print{body,p,small,figcaption,td,th,b,footer{color:#12212e;background:white}figure,tr{break-inside:avoid}section,header{padding:12px 0}button,.cta{display:none}}
+</style></head>
+<body><main>
+<header>
+<small>SWARMCC / DESIGN NOTES　01　 ·　2026.12.16</small>
+<h1>找到南岸的那一架</h1>
+<p>上屏有两座桥、六架飞机。下屏同时显示清晰度、重叠率、过曝率和剩余时间。你能在 15 秒内，找出南岸照片最模糊的一架吗？</p>
+<p>这是 SwarmCC Lab 的第一道实验题。我们想观察，操作者把上屏的空间位置和下屏的任务数据对应起来时，哪些信息帮了忙，哪一步最容易出错。</p>
+<a class="cta" href="../Web/study.html">打开离线实验 ↗</a><a href="#compare">直接看 A/B 对照</a>
+</header>
+<section>
+<small>01　/　BASELINE</small>
+<h2>把两项工作分开</h2>
+<p>原工作台负责总览 96 架、查看告警和切换对象。拿它直接做六机研究，每个人展开的面板、选中的层级都可能不同。我们保留原工作台，给研究者单独做了一个可复现的入口。</p>
+<div data-gallery><button data-img="baseline" aria-pressed="true">原版 · 96 机总览</button><button data-img="preview" aria-pressed="false">实验版 · 6 机预演</button>
+<figure><img src="study-baseline.png" alt="原版巡检工作台"><figcaption>原版实机截图。UE 场景登记了 96 架，截图时 95 架在线。</figcaption></figure></div>
+</section>
+<section id="compare">
+<small>02　/　A + B</small>
+<h2>只改一件事，让当前指标更显眼</h2>
+<p>A 版让四个指标同样醒目。B 版把本题要比较的指标加大、着色。编号、数值、位置和判分条件都一样。点下面的按钮，试试视线会先落在哪里。</p>
+<div data-gallery><button data-img="layout-A" aria-pressed="true">A · 等权显示</button><button data-img="layout-B" aria-pressed="false">B · 突出清晰度</button>
+<figure><img src="study-layout-A.png" alt="A 版下屏四项数据等权显示"><figcaption>A 版。先看南岸编号，再在下屏寻找清晰度一行。</figcaption></figure></div>
+<p>题组 17 第一题，南岸是 05、01 和 06 号，清晰度分别为 62%、48% 和 63%。答案是 <b>01 号</b>。图中白圈与勾号代表当前选择，作答时不提示对错。整轮结束后可由研究者复盘。</p>
+</section>
+<section>
+<small>03　/　SCENARIOS</small>
+<h2>换个任务，重新分配注意力</h2>
+<p>场景取材于访谈中的分组协作、巡检成像、测绘拼接与光照干扰。四种情境先把判断拆成可测的一步。下表列出本轮操作化选择，指标数值由固定脚本生成。</p>
+<table><thead><tr><th>任务</th><th>上屏线索</th><th>下屏判断</th><th>当前边界</th></tr></thead><tbody>
+<tr><td>桥梁巡检</td><td>南岸 / 北岸</td><td>清晰度最低</td><td>不做照片判读</td></tr>
+<tr><td>分区测绘</td><td>东区 / 西区</td><td>重叠率最低</td><td>不计算航片拼接</td></tr>
+<tr><td>滨水航拍</td><td>上游 / 下游</td><td>过曝率最高</td><td>不做图像测光</td></tr>
+<tr><td>限时抵达</td><td>东区 / 西区</td><td>剩余时间最长</td><td>不模拟飞行控制</td></tr>
+</tbody></table>
+<figure><img src="study-mapping.png" loading="lazy" alt="暮色下的七机测绘场景"><figcaption>7 架、暮色、分区测绘。建筑密度、光照、风纹速度和方向可调。风纹只提供视觉干扰，不改变飞机位置或测量值。</figcaption></figure>
+</section>
+<section>
+<small>04　/　UE</small>
+<h2>19 号在上屏，下屏也要找得到它</h2>
+<p>第一次联调时，UE 主相机看着 19 号，下屏却列出 1 至 6 号。现在下屏优先保留焦点机，再显示同一分队的成员。相机切换期间收到的旧焦点画面会被隐藏。</p>
+<figure><img src="study-ue.png" alt="UE 实际主相机画面和焦点所在的六架" loading="lazy"><figcaption>独立包实测。UE 内仍有 96 架，Lab 只读其中 6 架的遥测。上屏是低频 JPEG 预览，流畅三维画面请看原生 UE 窗口。</figcaption></figure>
+<p>双击工程根目录的 <code>Start-Study.cmd</code>，另行启动原独立包 <code>Start-Demo.cmd</code>。进入「UE 观察」并连接本机。观察模式不计分，实验设置不会写回 UE。本版没有接入 AirSim 或真实设备。</p>
+</section>
+<section>
+<small>05　/　PILOT</small>
+<h2>第一次试跑，先看错在哪一步</h2>
+<p><b>准备。</b>先用桥梁巡检、6 架、6 题、15 秒试跑。选择「分离上屏」，将弹窗拖到第二块显示器。如果只有一块屏幕，保持上下排列即可。切到「受试视图」，开始后点编号或按数字键，再点确认或按回车。</p>
+<p><b>复盘。</b>结束后可选填 1–7 分主观费力程度。切回「研究设置」打开「实验记录」，展开「逐题复盘」。先看选中的机号是否在目标分区，再看数值比较是否出错。JSON 保留完整题面、输入方式、窗口尺寸、暂停和操作时间。CSV 便于逐题分析。</p>
+<p><b>解释。</b>正确题反应时取中位数，暂停不计时。切换次数指同一题内改选其他编号的次数，无法代表眼动或跨屏注视。超时单列，提前结束时没有呈现的题目不计漏答。费力评分是单题自评。</p>
+<p><b>下一步验证。</b>用相同题组检查两版的显示差异。正式比较时安排 AB 和 BA 两种顺序，交叉分配不同但难度相当的题组，减少记忆效应。若要讨论心理逼真度，还需要对照真实手持设备上的判断过程和错误类型。当前没有被试数据，无法断言 B 版降低了负荷。</p>
+</section>
+<footer>SwarmCC Lab · 基线 23bb450 · 仅限本地非武装仿真研究<br>本轮暂缓随机事件、物理风场、细小障碍、真实地面站和眼动仪接入。</footer>
+</main>
+<script>
+const notes={
+  baseline:'原版巡检工作台。UE 场景登记了 96 架，截图时 95 架在线。',
+  preview:'研究者界面。右侧配置条件，左侧预演。开始实验后隐藏设置。',
+  'layout-A':'A 版。先看南岸编号，再在下屏寻找清晰度一行。',
+  'layout-B':'B 版。清晰度放大并着色，其他三个指标仍在原位。'
+};
+document.querySelectorAll('[data-gallery]').forEach(group=>{
+  const buttons=group.querySelectorAll('button'),image=group.querySelector('img');
+  for(const btn of buttons)btn.onclick=()=>{
+    for(const other of buttons)other.setAttribute('aria-pressed',other===btn);
+    image.src='study-'+btn.dataset.img+'.png';image.alt=notes[btn.dataset.img];
+    group.querySelector('figcaption').textContent=image.alt;
+  };
+});
+</script>
+</body></html>

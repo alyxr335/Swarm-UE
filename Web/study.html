@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SwarmCC Lab · 双屏交互实验</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="study.css">
+  <script defer src="study-model.js"></script>
+  <script defer src="study-scene.js"></script>
+  <script defer src="study.js"></script>
+</head>
+<body>
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 7l18 18M25 7L7 25"/><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/></svg>
+  <h1>SwarmCC <em>Lab</em></h1>
+  <span class="source" id="source">脚本预演</span>
+  <span class="spacer"></span>
+  <button id="split">分离上屏 ↗</button>
+  <button id="role">受试视图</button>
+</header>
+<main>
+  <section class="station">
+    <section id="upper" aria-label="上屏分区视图">
+      <canvas id="scene" aria-label="按照上屏分区和编号选择下屏的飞机"></canvas>
+      <img id="frame" alt="UE 主相机" hidden>
+      <div class="hud"><b id="headline"></b><span id="conditions"></span></div>
+      <div id="veil" hidden></div>
+    </section>
+    <section id="lower" aria-label="下屏操作">
+      <div class="question"><span id="step"></span><strong id="prompt"></strong><time id="time"></time></div>
+      <div class="track"><div id="bar"></div></div>
+      <div id="fleet"></div>
+      <div class="actions">
+        <span id="hint"></span><span class="spacer"></span>
+        <button id="stop" hidden>结束</button>
+        <button id="pause" hidden>暂停</button>
+        <button class="primary" id="start">开始实验</button>
+        <button class="primary" id="submit" hidden>确认选择 ↵</button>
+      </div>
+    </section>
+  </section>
+  <aside>
+    <nav><button data-tab="settings" class="active">场景设置</button><button data-tab="history">实验记录</button><button data-tab="live">UE 观察</button></nav>
+    <section id="settings">
+      <form id="setup">
+        <fieldset>
+          <legend>任务场景</legend>
+          <div id="tasks"></div>
+          <div class="row"><label>模拟数量<select name="count"><option>5</option><option>6</option><option>7</option></select></label>
+          <label>题组编号<input name="seed" type="number" min="1" max="9999" required></label></div>
+          <div class="row"><label>题数<input name="rounds" type="number" min="1" max="24" required></label>
+          <label>每题秒数<input name="seconds" type="number" min="5" max="60" required></label></div>
+        </fieldset>
+        <fieldset>
+          <legend>下屏信息层级</legend>
+          <div class="row"><label><input type="radio" name="layout" value="A"><span>A · 等权显示</span></label><label><input type="radio" name="layout" value="B"><span>B · 突出指标</span></label></div>
+        </fieldset>
+        <fieldset>
+          <legend>上屏环境</legend>
+          <div class="row"><label>建筑密度<select name="density"><option value="1">稀疏</option><option value="2">适中</option><option value="3">密集</option></select></label>
+          <label>光照<select name="light"><option value="0">日间</option><option value="1">暮色</option><option value="2">强反光</option></select></label></div>
+          <label>模拟风速 <output id="speed"></output><input name="wind" type="range" min="0" max="12"></label>
+          <label>风向（吹向）<output id="heading"></output><input name="direction" type="range" min="0" max="359"></label>
+          <small>环境只改变上屏视觉线索。风纹按设定方向移动，不计算飞行动力学。</small>
+        </fieldset>
+        <div class="row"><button type="button" id="save">保存方案</button><button type="button" id="restore">读取方案</button></div>
+        <div class="row"><button type="button" id="download">导出方案</button><button type="button" id="load">导入方案</button></div>
+        <input id="file" type="file" accept=".json" hidden>
+      </form>
+    </section>
+    <section id="history" hidden>
+      <h2>本机记录</h2><p>完整 JSON 保留题目、操作与暂停时间。CSV 每行对应一道已作答或超时的题。</p>
+      <div class="row"><button id="json">导出 JSON</button><button id="csv">导出 CSV</button></div>
+      <p id="storageNote"></p><div id="records"></div>
+    </section>
+    <section id="live" hidden>
+      <h2>UE 只读观察</h2><p>先启动原独立包的 Start-Demo.cmd，再连接本机服务。下屏跟随主相机焦点，优先展示同队成员，数量取自场景设置。</p>
+      <button id="connect">连接本机 UE</button><p id="liveStatus"></p>
+      <small>主相机由原工作台控制。观察不下发命令、不计分。脚本场景设置不会改变 UE。</small>
+    </section>
+    <p id="message" role="status"></p>
+  </aside>
+</main>
+<dialog id="result">
+  <form method="dialog">
+    <h2 id="finish"></h2><p id="outcome"></p>
+    <label>这轮任务让你觉得多费力？<select id="effort"><option value="">跳过</option><option value="1">1 · 很轻松</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option value="7">7 · 非常费力</option></select></label>
+    <button class="primary">保存并返回</button>
+  </form>
+</dialog>
+<dialog id="end"><form method="dialog"><h2>提前结束这轮实验？</h2><p>已完成的题目会保留，这一轮标记为中止。</p><div class="row"><button value="cancel">取消</button><button value="end">确认结束</button></div></form></dialog>
+</body></html>
