@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="study.css">
   <script defer src="study-model.js"></script>
+  <script defer src="study-import.js"></script>
   <script defer src="study-scene.js"></script>
   <script defer src="study.js"></script>
 </head>
@@ -43,6 +44,13 @@
   <aside>
     <nav><button data-tab="settings" class="active">场景设置</button><button data-tab="history">实验记录</button><button data-tab="live">UE 观察</button></nav>
     <section id="settings">
+      <section id="handoff" aria-label="场景接入">
+        <div class="row"><b id="sceneMode">内置底图</b><button id="load">导入方案</button></div>
+        <div id="sceneName" hidden></div>
+        <small id="sceneNote">可单选十项方案，或同时选中场景和方案两个 JSON 文件。</small>
+        <button id="unlink" hidden>解除场景关联</button>
+        <input id="file" type="file" accept=".json" multiple hidden>
+      </section>
       <form id="setup">
         <fieldset>
           <legend>任务场景</legend>
@@ -55,6 +63,7 @@
         <fieldset>
           <legend>下屏信息层级</legend>
           <div class="row"><label><input type="radio" name="layout" value="A"><span>A · 等权显示</span></label><label><input type="radio" name="layout" value="B"><span>B · 突出指标</span></label></div>
+          <label>匿名编号 · 选填<input type="text" id="participant" autocomplete="off" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,23}" placeholder="如 P01，用于匹配 A/B 两轮"></label>
         </fieldset>
         <fieldset>
           <legend>上屏环境</legend>
@@ -65,14 +74,13 @@
           <small>环境只改变上屏视觉线索。风纹按设定方向移动，不计算飞行动力学。</small>
         </fieldset>
         <div class="row"><button type="button" id="save">保存方案</button><button type="button" id="restore">读取方案</button></div>
-        <div class="row"><button type="button" id="download">导出方案</button><button type="button" id="load">导入方案</button></div>
-        <input id="file" type="file" accept=".json" hidden>
+        <div class="row"><button type="button" id="download">导出十项方案</button><button type="button" id="bundle" hidden>导出合并包</button></div>
       </form>
     </section>
     <section id="history" hidden>
       <h2>本机记录</h2><p>完整 JSON 保留题目、操作与暂停时间。CSV 每行对应一道已作答或超时的题。</p>
       <div class="row"><button id="json">导出 JSON</button><button id="csv">导出 CSV</button></div>
-      <p id="storageNote"></p><div id="records"></div>
+      <p id="storageNote"></p><section id="comparison" hidden></section><div id="records"></div>
     </section>
     <section id="live" hidden>
       <h2>UE 只读观察</h2><p>先启动原独立包的 Start-Demo.cmd，再连接本机服务。下屏跟随主相机焦点，优先展示同队成员，数量取自场景设置。</p>

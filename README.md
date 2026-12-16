@@ -8,6 +8,8 @@
 
 ## SwarmCC Lab 双屏研究原型
 
+场景交接请看[三步接入与字段说明](docs/场景接入.md)。可以在「导入方案」中同时选择 [场景样例](docs/scenario.json) 和 [实验参数样例](docs/study-preset.json)，验证平面预览、记录复盘与同题 A/B 对照。此接口不修改 UE 场景。
+
 双击 [Start-Study.cmd](Start-Study.cmd) 启动本机实验页。使用已有的 Node.js 18+，无需 npm 安装。服务仅监听 `127.0.0.1:8776`，保持终端打开，结束后按 Ctrl+C。也可直接打开 [Web/study.html](Web/study.html) 做离线脚本实验。查看[图文开发日志与操作说明](docs/SwarmCC-Lab.html)。
 
 - 在「场景设置」选择任务、5–7 架、题组、时限与 A/B 版。保存方案覆盖浏览器里的一个常用槽位，导出 JSON 可保存多份。分离上屏需浏览器允许弹窗。按数字选机，回车提交。下屏网页隐藏时自动暂停。

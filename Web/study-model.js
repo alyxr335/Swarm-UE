@@ -136,12 +136,34 @@
       median:n?(times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2:null,
       switches:r.events.filter(e=>e.kind==='select'&&e.previous!=null&&e.previous!==e.id).length};
   }
+  // Classifications describe observable choices, not the cause of a mistake.
+  function detail(r,answer) {
+    const stimulus=r.stimuli[answer.trial-1];
+    const selected=stimulus.aircraft.find(a=>a.id===answer.selected);
+    const events=r.events.filter(e=>e.trial===answer.trial);
+    const first=events.find(e=>e.kind==='select');
+    const onset=events.find(e=>e.kind==='present');
+    return {
+      choice:answer.result!=='wrong'?answer.result:selected?.side===stimulus.zone?'withinZone':'otherZone',
+      firstSelectMs:first&&onset?first.ms-onset.ms:null,
+      switches:events.filter(e=>e.kind==='select'&&e.previous!=null&&e.previous!==e.id).length
+    };
+  }
+  function comparable(a,b){
+    if(!a?.participant||a.participant!==b?.participant||a.status!=='complete'||b.status!=='complete')return false;
+    if(a.config.layout===b.config.layout||a.source!==b.source)return false;
+    const same=Object.keys(defaults).every(k=>k==='layout'||a.config[k]===b.config[k]);
+    return same&&JSON.stringify(a.scenario??null)===JSON.stringify(b.scenario??null)
+      &&JSON.stringify(a.stimuli)===JSON.stringify(b.stimuli)
+      &&JSON.stringify(a.events[0].display)===JSON.stringify(b.events[0].display);
+  }
   function csv(records) {
-    const keys=['id','source','status',...Object.keys(defaults),'effort','trial','zone','target','selected','result','rtMs','switches'];
+    const keys=['id','source','status',...Object.keys(defaults),'effort','trial','zone','target','selected','result','rtMs','switches',
+      'participant','sceneId','sceneSeed','sceneView','choice','firstSelectMs','displayMode'];
     const lines=[keys.join(',')];
     for (const r of records) for (const answer of r.answers) {
-      const switches=r.events.filter(e=>e.trial===answer.trial && e.kind==='select' && e.previous!=null && e.previous!==e.id).length;
-      const row={...r,...r.config,...answer,switches};
+      const row={...r,...r.config,...answer,...detail(r,answer),sceneId:r.scenario?.sceneId,
+        sceneSeed:r.scenario?.seed,sceneView:r.scenario?.labPreview?'labPreview':'builtin',displayMode:r.events[0].display?.mode};
       lines.push(keys.map(key=>row[key]??'').join(','));
     }
     return '\ufeff'+lines.join('\r\n');
@@ -154,5 +176,5 @@
       Math.abs(a.id-focus)-Math.abs(b.id-focus) || Number(a.id)-Number(b.id))
       .slice(0,count).sort((a,b)=>Number(a.id)-Number(b.id));
   }
-  return {tasks,defaults,config,random,trial,Run,summary,csv,observeGroup};
+  return {tasks,defaults,config,random,trial,Run,summary,detail,comparable,csv,observeGroup};
 });

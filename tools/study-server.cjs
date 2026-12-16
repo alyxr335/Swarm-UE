@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const host='127.0.0.1',port=8776,origin='http://'+host+':'+port;
-const files=new Map(['study.html','study.css','study-model.js','study-scene.js','study.js'].map(f=>['/'+f,f]));
+const files=new Map(['study.html','study.css','study-model.js','study-import.js','study-scene.js','study.js'].map(f=>['/'+f,f]));
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript'};
 const server=http.createServer(async(req,res)=>{
   const respond=(status,type,body)=>{

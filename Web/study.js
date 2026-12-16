@@ -10,7 +10,7 @@
   const notice=text=>{$('message').textContent=text;};
   const recordsKey='swarm-lab.v1.records',presetKey='swarm-lab.v1.preset';
   let records=[],settings=defaults,preview,run=null,live=false,popup=null,lastDraw=-Infinity;
-  let poll=0,objectURL=null,review=null;
+  let poll=0,objectURL=null,review=null,scenario=null,pending=false;
   try {
     const stored=JSON.parse(localStorage.getItem(recordsKey)||'[]');
     if(Array.isArray(stored))records=stored;
@@ -28,16 +28,33 @@
     if(name==='history')history();
   }
   for(const btn of document.querySelectorAll('[data-tab]'))btn.onclick=()=>switchTab(btn.dataset.tab);
-  function apply(input) {
+  function apply(input,scene=null) {
     const c=config(input);
+    scenario=scene;
+    $('sceneMode').textContent=scene?(scene.labPreview?'外部平面图':'仅关联资料'):'内置底图';
+    $('sceneName').hidden=$('unlink').hidden=$('bundle').hidden=!scene;
+    $('sceneName').textContent=scene?[scene.name,scene.sceneId].filter(Boolean).join(' · '):'';
+    $('sceneNote').textContent=scene?(scene.labPreview?
+      scene.labPreview.objects.length+' 个平面对象 · 机位仍由题组生成。解除关联后可更换任务和密度。':
+      '未提供 labPreview，仍用内置底图。场景原文将随实验记录保存。'):
+      '可单选十项方案，或同时选中场景和方案两个 JSON 文件。';
+    for(const radio of fields.task)radio.disabled=!!scene;
+    fields.density.disabled=!!scene?.labPreview;
     for(const [key,value] of Object.entries(c))fields[key].value=String(value);
     update();
   }
+  function unpack(data){
+    const {preset,scene}=StudyImport.decode(data);
+    apply(preset,scene);
+  }
+  $('unlink').onclick=()=>apply(settings);
   function update(){
     if(run||live)return;
     notice('');
-    $('start').disabled=!form.checkValidity();
-    if($('start').disabled){notice('请检查题组、题数和每题秒数。');return;}
+    const invalid=Array.from(form.querySelectorAll('input[type=number]')).some(input=>!input.validity.valid);
+    $('start').disabled=invalid||!$('participant').validity.valid||pending;
+    if(invalid){notice('请检查题组、题数和每题秒数。');return;}
+    if(!$('participant').validity.valid)notice('匿名编号用字母或数字开头，可包含短横线或下划线。');
     settings=config(Object.fromEntries(Object.keys(defaults).map(k=>[k,k==='layout'?fields[k].value:Number(fields[k].value)])));
     $('speed').value=settings.wind+' m/s';$('heading').value=settings.direction+'°';
     // Preview is outside the scored sequence, so it cannot disclose the first item.
@@ -54,25 +71,36 @@
   }
   $('save').onclick=()=>{
     if(!form.reportValidity())return;
-    try{localStorage.setItem(presetKey,JSON.stringify(settings));notice('已保存为此浏览器的常用方案。');}
+    try{localStorage.setItem(presetKey,JSON.stringify(StudyImport.encode(settings,scenario)));notice('已保存为此浏览器的常用方案。');}
     catch{notice('存储不可用，请导出方案。');}
   };
   $('restore').onclick=()=>{
-    try{apply(JSON.parse(localStorage.getItem(presetKey)));notice('已读取常用方案。');}
+    try{unpack([JSON.parse(localStorage.getItem(presetKey))]);notice('已读取常用方案。');}
     catch{notice('没有可读取的方案。');}
   };
   $('download').onclick=()=>{
-    if(form.reportValidity())download(JSON.stringify(settings,null,2),'preset-'+settings.seed+'.json');
+    if(form.reportValidity())download(JSON.stringify(settings,null,2),'study-preset.json');
+  };
+  $('bundle').onclick=()=>{
+    if(scenario&&form.reportValidity())download(JSON.stringify(StudyImport.encode(settings,scenario)),'lab-'+scenario.sceneId+'.json');
   };
   $('load').onclick=()=>$('file').click();
   $('file').onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;
+    const files=Array.from(e.target.files);
+    if(!files.length||pending)return;
+    pending=true;$('load').disabled=$('start').disabled=true;
     try{
-      if(file.size>16000)throw Error();
-      const data=JSON.parse(await file.text());
-      if(!live&&!run){apply(data);notice('已加载方案。');}
-    }catch{notice('方案格式或数值无效，已保留当前方案。');}
-    e.target.value='';
+      if(files.length>2||files.some(f=>f.size>1048576))throw Error('最多两个 JSON 文件，每个不超过 1 MiB');
+      const data=await Promise.all(files.map(async f=>JSON.parse(await f.text())));
+      if(!live&&!run&&!review){
+        unpack(data);
+        notice(scenario?'已关联场景，请核对上屏底图。':'已加载十项方案，使用内置底图。');
+      }
+    }catch(err){
+      notice((err instanceof SyntaxError?'JSON 解析失败':err.message)+'。保留原方案。');
+    }finally{
+      pending=false;$('load').disabled=false;$('start').disabled=!review&&!form.checkValidity();e.target.value='';
+    }
   };
   function describe(r){
     const s=summary(r);
@@ -103,14 +131,50 @@
     r.answers.forEach((a,i)=>{
       const btn=document.createElement('button');
       const rt=a.rtMs===null?'超时':(a.rtMs/1000).toFixed(2)+' s';
-      btn.textContent=two(a.trial)+'　'+a.zone+'　'+({miss:'漏答',correct:'正确',wrong:'错答'})[a.result]+'　'+rt;
+      const {choice}=Study.detail(r,a);
+      btn.textContent=two(a.trial)+'　'+a.zone+'　'+({miss:'漏答',correct:'正确',withinZone:'区内错选',otherZone:'跨区错选'})[choice]+'　'+rt;
       btn.onclick=()=>showTrial(r,i);
       lines.append(btn);
     });
     details.append(lines);
     return details;
   }
+  function comparison(){
+    const panel=$('comparison'),latest=records.at(-1);
+    panel.replaceChildren();panel.hidden=!latest?.participant;
+    if(panel.hidden)return;
+    const other=records.findLast(r=>Study.comparable(latest,r));
+    const title=document.createElement('h3');
+    title.textContent=latest.participant+' · 同题 A/B 对照';
+    panel.append(title);
+    if(!other){
+      const note=document.createElement('p');
+      note.textContent=latest.status==='complete'?'用下方「切换至另一版」完成同题对照。编号、显示尺寸、场景与其余参数须一致。':'本轮中止，不参与对照。';
+      panel.append(note);return;
+    }
+    const runs=latest.config.layout==='A'?[latest,other]:[other,latest];
+    const stats=runs.map(summary);
+    const times=runs.map(r=>new Date(r.id).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}));
+    const table=document.createElement('table');
+    const row=(label,values)=>{
+      const tr=table.insertRow();
+      for(const value of [label,...values])tr.insertCell().textContent=value;
+    };
+    row('开始时间',['A · '+times[0],'B · '+times[1]]);
+    row('正确 / 总题数',stats.map(s=>s.correct+' / '+latest.config.rounds));
+    row('正确题中位数',stats.map(s=>s.median==null?'—':(s.median/1000).toFixed(2)+'s'));
+    row('错答 / 漏答',stats.map(s=>s.wrong+' / '+s.miss));
+    row('跨区错选',runs.map(r=>r.answers.filter(a=>Study.detail(r,a).choice==='otherZone').length));
+    row('改选次数',stats.map(s=>s.switches));
+    row('费力评分',runs.map(r=>r.effort??'—'));
+    const note=document.createElement('small');
+    const shifted=runs.some(r=>r.events.some(e=>e.kind==='resize'&&JSON.stringify(e.display)!==JSON.stringify(r.events[0].display)));
+    note.textContent='最近匹配的两轮，顺序 '+other.config.layout+' → '+latest.config.layout+'。'+
+      (shifted?'中途屏幕尺寸有变化。':'')+'重复答题可能产生练习效应。';
+    panel.append(table,note);
+  }
   function history(){
+    comparison();
     const list=$('records');
     list.replaceChildren();
     $('json').disabled=$('csv').disabled=!records.length;
@@ -121,13 +185,18 @@
       const c=r.config;
       title.textContent=tasks[c.task].name+' · '+c.layout+' 版 · '+c.count+' 架'+(r.status==='aborted'?' · 中止':'');
       info.textContent=new Date(r.id).toLocaleString('zh-CN')+' · 题组 '+c.seed+' · 费力 '+(r.effort??'—');
+      if(r.participant||r.scenario)info.textContent+=' · '+[r.participant,r.scenario?.sceneId].filter(Boolean).join(' / ');
       detail.textContent=describe(r);
       item.append(title,info,detail);
       const buttons=document.createElement('div');buttons.className='row';
       for(const alternate of [false,true]){
         const btn=document.createElement('button');
         btn.textContent=alternate?'切换至 '+(c.layout==='A'?'B':'A')+' 版':'复用方案';
-        btn.onclick=()=>{switchTab('settings');apply({...c,layout:alternate?(c.layout==='A'?'B':'A'):c.layout});};
+        btn.onclick=()=>{
+          switchTab('settings');
+          if(alternate)$('participant').value=r.participant||'';
+          apply({...c,layout:alternate?(c.layout==='A'?'B':'A'):c.layout},r.scenario??null);
+        };
         buttons.append(btn);
       }
       item.append(buttons);
@@ -155,13 +224,14 @@
     document.body.classList.toggle('running',!!run);
     $('role').disabled=!!run||!!review;$('split').disabled=!!run;
     $('source').textContent=run?(paused?'脚本实验 · 暂停':'脚本实验 · 进行中'):'脚本预演';
-    headline.textContent='上屏  /  '+tasks[c.task].name+'  ·  '+c.count+' 架';
+    const map=review?review.record.scenario:scenario;
+    headline.textContent='上屏  /  '+tasks[c.task].name+'  ·  '+c.count+' 架'+(map?.labPreview?' · 外部平面图':map?' · 内置底图':'');
     conditions.textContent=['日间','暮色','强反光'][c.light]+'   ·   '+c.wind+' m/s   '+c.direction+'°';
     veil.hidden=!paused;veil.textContent='实验已暂停';
     $('step').textContent=run?two(t.index+1)+' / '+two(c.rounds):'示例';
     $('prompt').textContent=paused?'已暂停，继续后恢复计时':t.prompt;
     $('start').hidden=!!run;
-    $('start').disabled=!review&&!form.checkValidity();
+    $('start').disabled=pending||(!review&&!form.checkValidity());
     for(const id of ['stop','pause','submit'])$(id).hidden=!run;
     $('pause').textContent=paused?'继续':'暂停';
     $('submit').disabled=paused||run?.selected==null;
@@ -172,7 +242,9 @@
       $('start').textContent='退出复盘';
       const picked=answer.selected==null?'未选':'选中 U'+two(answer.selected);
       const actions=review.record.events.filter(e=>e.trial===answer.trial&&e.kind==='select').map(e=>two(e.id));
-      $('hint').textContent=(answer.result==='miss'?'超时 · ':'')+picked+'，正确为 U'+two(answer.target)+'。选择顺序 '+(actions.join(' → ')||'—');
+      const first=Study.detail(review.record,answer).firstSelectMs;
+      $('hint').textContent=(answer.result==='miss'?'超时 · ':'')+picked+'，正确为 U'+two(answer.target)+
+        (first===null?'':'。首选 '+(first/1000).toFixed(2)+' 秒')+'。选择顺序 '+(actions.join(' → ')||'—');
     }
     $('fleet').style.setProperty('--n',c.count);
     $('fleet').style.visibility=paused?'hidden':'visible';
@@ -188,13 +260,13 @@
       $('time').textContent=a.rtMs===null?'超时':(a.rtMs/1000).toFixed(2)+' s';
       $('bar').style.transform='scaleX(0)';
       const event=record.events.find(e=>e.kind==='answer'&&e.trial===a.trial);
-      draw(record.config,record.stimuli[index],a.selected,event.ms);
+      draw(record.config,record.stimuli[index],a.selected,event.ms,record.scenario);
       return;
     }
     const left=run?run.remaining(ms):settings.seconds*1000;
     $('time').textContent=(left/1000).toFixed(1)+' s';
     $('bar').style.transform='scaleX('+left/(settings.seconds*1000)+')';
-    draw(settings,run?.current??preview,run?.selected,run?run.elapsed(ms):ms);
+    draw(settings,run?.current??preview,run?.selected,run?run.elapsed(ms):ms,scenario);
     lastDraw=ms;
   }
   function loop(ms){
@@ -206,6 +278,8 @@
     if(!run)return;
     if(['complete','aborted'].includes(run.status)){
       const record=run.snapshot();
+      record.scenario=scenario;
+      record.participant=$('participant').value||null;
       record.effort=null;
       records.push(record);
       $('finish').textContent=record.status==='complete'?'本轮完成':'本轮已中止';
@@ -225,7 +299,7 @@
   };
   $('start').onclick=()=>{
     if(review){exitReview();return;}
-    if(run||live||!form.reportValidity())return;
+    if(run||live||pending||!form.reportValidity())return;
     run=new Run(settings,now(),new Date().toISOString());
     render();
     run.events[0].display=display();

@@ -8,6 +8,52 @@ const {pathToFileURL}=require('node:url');
 const {defaults,trial}=require('../Web/study-model.js');
 const origin='http://127.0.0.1:8776';
 const shots=process.argv.includes('--screenshots');
+async function handoff(page){
+  const sample=require('../docs/scenario.json');
+  const preset={...defaults,rounds:2};
+  const upload=async docs=>page.setInputFiles('#file',docs.map((obj,i)=>({
+    name:i?'scenario.json':'study-preset.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))
+  })));
+  await upload([preset,sample]);
+  await page.waitForSelector('#unlink:visible');
+  assert.equal(await page.locator('[name=density]').isDisabled(),true);
+  assert.ok((await page.innerText('#sceneName')).includes(sample.sceneId));
+  await upload([preset,{...sample,task:1}]);
+  await page.waitForFunction(()=>document.getElementById('message').textContent.includes('不符'));
+  assert.ok((await page.innerText('#sceneName')).includes(sample.sceneId));
+  const download=page.waitForEvent('download');
+  await page.click('#bundle');const downloaded=await (await download).path();
+  await page.click('#unlink');
+  assert.ok(await page.locator('[name=density]').isEnabled());
+  await page.setInputFiles('#file',downloaded);
+  await page.waitForSelector('#unlink:visible');
+  await page.fill('#participant','P01');
+  for(let n=0;n<2;n++){
+    if(n)await page.click('#records article:first-child .row button:last-child');
+    await page.click('#start');
+    for(let i=0;i<preset.rounds;i++){
+      await page.keyboard.press(String(trial(preset,i).target));await page.keyboard.press('Enter');
+    }
+    await page.click('#result button');
+    await page.waitForSelector('#history:visible');
+  }
+  await page.waitForSelector('#comparison table');
+  const records=await page.evaluate(()=>JSON.parse(localStorage.getItem('swarm-lab.v1.records')).slice(-2));
+  assert.deepEqual(records.map(r=>r.config.layout),['B','A']);
+  for(const r of records){
+    assert.deepEqual(r.scenario,sample);
+    assert.equal(r.participant,'P01');
+    assert.ok(r.answers.every(a=>a.result==='correct'));
+  }
+  await page.reload();
+  await page.click('[data-tab=history]');
+  await page.waitForSelector('#comparison table');
+  await page.click('#records article:first-child summary');
+  await page.click('#records article:first-child details button');
+  assert.match(await page.innerText('#headline'),/外部平面图/);
+  await page.click('#start');
+  assert.doesNotMatch(await page.innerText('#headline'),/外部平面图/);
+}
 (async()=>{
   server.listen(8776,'127.0.0.1');
   await once(server,'listening');
@@ -100,10 +146,11 @@ const shots=process.argv.includes('--screenshots');
       assert.equal(await page.locator('#frame').isVisible(),false);
       await click('#connect');await page.unroute('**/api/state');
     }
+    await click('[data-tab=settings]');await handoff(page);
     await click('[data-tab=settings]');await click('#role');await click('#start');
     assert.equal(await page.locator('aside').isVisible(),false);
     assert.deepEqual(errors,[]);
-    console.log('PASS: file, local server, presets, sizes, split, pause, scoring, exports, layout, abort, participant, UE='+process.argv.includes('--ue'));
+    console.log('PASS: file, local server, paired import, invalid pair, bundle round-trip, A/B comparison, replay, sizes, split, pause, scoring, exports, layout, abort, participant, UE='+process.argv.includes('--ue'));
   }finally{
     if(browser)await browser.close();
     server.close();

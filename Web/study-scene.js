@@ -1,7 +1,7 @@
 // Orthographic study illustration. Cached scenery and a separate dynamic overlay.
 function studyScene(canvas) {
   const bg=document.createElement('canvas');
-  let key='',w,h,scale,ctx;
+  let key='',lastScene=null,w,h,scale,ctx;
   const point=(x,y)=>[x*w+(y-.5)*w*.065,y*h];
   function path(points,fill,stroke,width=1) {
     ctx.beginPath();
@@ -12,7 +12,7 @@ function studyScene(canvas) {
   function dot(x,y,r,color) {
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
   }
-  function scenery(c) {
+  function builtin(c) {
     const rand=Study.random(930+c.task);
     ctx.fillStyle='#607f72';ctx.fillRect(0,0,w,h);
     const road=(a,b,size)=>{
@@ -68,6 +68,51 @@ function studyScene(canvas) {
         for(const k of [-1,1])path([[p[0]+11*k,p[1]],[q[0]+11*k,q[1]]],null,'#e8c78e',2);
       }
     } else road(point(.5,0),point(.5,1),22);
+  }
+  // Lab footprint layer: centre-origin metres, east/right, north/up.
+  // Keep the fitted map undistorted. Aircraft slots still belong to the script.
+  function footprint(scene) {
+    const map=scene.labPreview,rand=Study.random(scene.seed);
+    const s=Math.min(w/map.widthM,h/map.heightM);
+    ctx.fillStyle='#223c3a';ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(w/2,h/2);
+    ctx.scale(s,s);
+    ctx.beginPath();ctx.rect(-map.widthM/2,-map.heightM/2,map.widthM,map.heightM);ctx.clip();
+    ctx.fillStyle='#547766';ctx.fill();
+    const grid=Math.max(map.widthM,map.heightM)/24;
+    for(let i=-12;i<=12;i++){
+      path([[i*grid,-map.heightM/2],[i*grid,map.heightM/2]],null,'#f1ffdc20',1/s);
+      path([[-map.widthM/2,i*grid],[map.widthM/2,i*grid]],null,'#f1ffdc20',1/s);
+    }
+    for(const o of map.objects){
+      ctx.save();ctx.translate(o.xM,-o.yM);ctx.rotate((o.yawDeg??0)*Math.PI/180);
+      const a=o.widthM/2,b=o.depthM/2;
+      const box=color=>{ctx.fillStyle=color;ctx.fillRect(-a,-b,2*a,2*b);};
+      if(o.kind==='water'){
+        box('#287e95');
+        for(let i=0;i<64;i++){
+          const x=(rand()*1.85-1)*a,y=(rand()*2-1)*b;
+          path([[x,y],[x+.14*a,y]],null,'#97ebec66',1/s);
+        }
+      }else if(o.kind==='building'){
+        ctx.fillStyle='#1c303d88';ctx.fillRect(-a-5/s,-b+7/s,2*a,2*b);
+        box('#a6b7ae');ctx.fillStyle='#586d72';ctx.fillRect(-a,b*.68,a*2,b*.32);
+        ctx.fillStyle='#839793';ctx.fillRect(-a*.8,-b*.75,a*.7,b*.6);
+      }else if(o.kind==='tree'){
+        ctx.scale(a,b);dot(-.1,.2,1,'#253e3e');dot(0,0,1,'#346253');dot(.18,-.2,.73,'#79a164');
+      }else{
+        box('#485964');ctx.strokeStyle=o.kind==='bridge'?'#e5c582':'#9faeaa';
+        ctx.lineWidth=(o.kind==='bridge'?3:1)/s;ctx.strokeRect(-a,-b,a*2,b*2);
+        ctx.setLineDash([6/s,6/s]);path([[-a,0],[a,0]],null,'#ecedd9bb',1.5/s);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function scenery(c,scene){
+    if(scene?.labPreview)footprint(scene);
+    else builtin(c);
     ctx.fillStyle=['#09233747','#0f1d45af','#85662d21'][c.light];ctx.fillRect(0,0,w,h);
     if(c.light===2) {
       const gradient=ctx.createRadialGradient(w*.62,h*.5,5,w*.62,h*.5,w*.36);
@@ -109,16 +154,16 @@ function studyScene(canvas) {
     ctx.fillText(String(id).padStart(2,'0'),0,38);
     ctx.restore();
   }
-  return function draw(c,t,selected,ms) {
+  return function draw(c,t,selected,ms,scene=null) {
     const rect=canvas.getBoundingClientRect();
     w=Math.round(rect.width);h=Math.round(rect.height);
     if(!w||!h)return;
     scale=Math.min(2,canvas.ownerDocument.defaultView.devicePixelRatio||1);
     const next=[w,h,scale,c.task,c.light,c.density].join();
-    if(key!==next){
-      key=next;
+    if(key!==next||lastScene!==scene){
+      key=next;lastScene=scene;
       canvas.width=bg.width=Math.round(w*scale);canvas.height=bg.height=Math.round(h*scale);
-      ctx=bg.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);scenery(c);
+      ctx=bg.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);scenery(c,scene);
     }
     ctx=canvas.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);
     ctx.drawImage(bg,0,0,w,h);
