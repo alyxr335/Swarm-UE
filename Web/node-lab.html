@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>浏览器负载验证 · SwarmCC</title>
+  <link rel="stylesheet" href="node-lab.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html" title="返回二维主屏"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 7l14 14M21 7L7 21"/><circle cx="7" cy="7" r="5"/><circle cx="21" cy="7" r="5"/><circle cx="7" cy="21" r="5"/><circle cx="21" cy="21" r="5"/></svg>SwarmCC</a>
+    <h1>异构节点矩阵</h1><strong class="badge">只读样本</strong>
+    <div class="actions"><button id="load">导入 JSON</button><input id="upload" type="file" accept=".json,application/json" hidden>
+    <button id="export">导出快照</button><button id="restore">恢复内置样本</button><a href="index.html">返回主屏</a></div>
+  </header>
+  <div class="scope">
+    <span><b>浏览器负载验证</b>　<span id="origin">内置模拟数据，每秒刷新</span>。独立于 UE 的 96 架仿真，所有操作仅影响本页。</span>
+    <button id="pause">暂停样本刷新</button>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <section class="filters" aria-label="筛选节点">
+    <label>类型<select id="type"></select></label>
+    <label>编组<select id="groupId"></select></label>
+    <label>任务<select id="task"></select></label>
+    <label>阶段<select id="phase"></select></label>
+    <label>状态<select id="status"></select></label>
+    <label>等级<select id="severity"></select></label>
+    <label>编号<input id="search" type="search" placeholder="如 019" maxlength="40" autocomplete="off"></label>
+    <button id="clear">清空筛选</button>
+  </section>
+  <main>
+    <section class="geography">
+      <div class="section-title"><h2>节点分布</h2><span id="counts"></span></div>
+      <div class="map">
+        <svg id="nodeMap" viewBox="0 0 1600 1067" role="group" aria-label="样本点位，选择点位可查看详情">
+          <image href="assets/terrain-height.png" width="1600" height="1067" preserveAspectRatio="none"/>
+          <image href="assets/terrain-contours.svg" width="1600" height="1067" preserveAspectRatio="none" opacity=".55"/>
+          <rect width="1600" height="1067" fill="#092130" opacity=".32"/>
+          <g id="symbols"></g>
+        </svg>
+        <p id="empty" hidden>没有符合条件的节点，试试清空筛选。</p>
+      </div>
+      <div class="types" id="legend" aria-label="按类型快速筛选"></div>
+      <section class="details" aria-label="选中节点详情">
+        <h2 id="detailTitle">未选中节点</h2><dl id="detail"></dl>
+      </section>
+    </section>
+    <section class="matrix">
+      <div class="section-title"><h2>分类矩阵</h2><span class="key"><i></i>正常<i class="warn"></i>关注<i class="lost"></i>失联<i class="stale"></i>陈旧</span></div>
+      <div id="cells" aria-label="编号矩阵"></div>
+      <p class="hint">点选任一格查看对应位置。矩阵中可用方向键移动选择。</p>
+      <section class="performance">
+        <div class="section-title"><h2>刷新耗时</h2><button id="reset">重新计时</button></div>
+        <dl id="metrics">
+          <div><dt>最近</dt><dd id="latest">—</dd></div>
+          <div><dt>95% 分位</dt><dd id="p95">—</dd></div>
+          <div><dt>最慢</dt><dd id="slowest">—</dd></div>
+          <div><dt>刷新样本</dt><dd id="samples">0</dd></div>
+          <div><dt>超过 3 秒</dt><dd id="over">0</dd></div>
+        </dl>
+        <p class="hint" id="tick"></p>
+        <details><summary>计时与数据格式说明</summary>
+          <p>计时从浏览器接收本批数据开始，更新筛选、地图、矩阵和详情后，取连续两次动画帧回调的第二次作为显示耗时估计。计时不含网络、UE 或屏幕硬件延迟。页面隐藏时暂停采样，筛选或更换数据源后重新统计。分位数取最近 300 批，最慢值和超时次数覆盖全部有效批次。</p>
+          <p>导出的快照可直接导入。JSON 数组每项需含唯一 id、type、groupId、task、status，以及图面坐标 mapX（0–1600）、mapY（0–1067）。状态可用“正常、关注、失联、陈旧”。可选 phase 为任务阶段，severity 为等级，detail 为类型参数，updatedAt 为毫秒时间戳。导入只查看静态记录，不补造缺失信息。</p>
+        </details>
+      </section>
+    </section>
+  </main>
+  <footer>地形底图 · Mapzen / USGS　<span>位置与任务均为界面测试样本</span></footer>
+  <script src="node-lab.js"></script>
+</body>
+</html>

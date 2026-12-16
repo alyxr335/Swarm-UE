@@ -1,0 +1,203 @@
+/* SwarmCC • shared instrument colours. The map geometry and the pointer targets
+   belong to the workspace. This sheet only styles the existing controls. */
+:root {
+  --bg:#0a1824; --panel:#122635; --raised:#1c394b; --line:#2c495b;
+  --text:#edf6fa; --muted:#a5bdcb; --mint:#72dfc9; --blue:#93cefc;
+  --amber:#ffd27c; --danger:#ff99a6; --maroon:#6a3244;
+  --rail:#0e202f; --well:#0b1c29; --selected:#173f46;
+  --seam:#accde526; --edge:#8cbbd24a; --radius:6px;
+  font-variant-numeric:tabular-nums;
+}
+body { -webkit-font-smoothing:antialiased }
+button { border-color:var(--edge) }
+input:not([type=range],[type=checkbox],[type=radio]),select,textarea {
+  background-color:var(--well); border-color:#395669; caret-color:var(--mint);
+}
+input::placeholder,textarea::placeholder { color:#8ca9bb; opacity:1 }
+:is(input,select,textarea):focus-visible { outline:2px solid var(--mint); outline-offset:1px }
+input:is([type=checkbox],[type=radio]) { accent-color:var(--mint) }
+:is(.panel-scroll,#mapDialogBody,.hierarchy-strip) { scrollbar-width:thin; scrollbar-color:#476274 transparent }
+button.primary:not(:disabled) { color:#072e30; background:var(--mint); border-color:var(--mint) }
+button.primary:hover:not(:disabled) { color:#06262b; background:#a5efdd; border-color:#a5efdd }
+button.primary:active:not(:disabled) { background:#56c9bc; color:#09252a }
+button:disabled { opacity:.57 }
+body:not(.upper-page) .app-header { background:#0a1926; border-color:var(--line) }
+.app-header .screen-role { color:#c7dce7 }
+.app-header .brand { letter-spacing:-.035em; color:#f1fbff }
+.app-header .brand svg { stroke-width:1.85 }
+.app-header .environment { border-color:#385164 }
+.app-header #clock { color:#c1d7e4; letter-spacing:.035em }
+.connection:not(.offline) { color:var(--mint) }
+.connection:not(.offline)::before { box-shadow:0 0 0 4px #72dfc91a }
+#simulation:not(:disabled) { border-color:#437e87; color:#a5f0de; background:#143641 }
+#simulation:hover:not(:disabled) { background:#1b4a53 }
+#openUpper { color:#ccdfeb; border-color:#395769 }
+.app-footer { background:#0a1926; color:var(--muted); border-color:var(--seam) }
+#lowerScreen .map-context,#lowerScreen .panel-tabs { background:var(--rail) }
+#lowerScreen .map-context h1 { font-weight:650; text-shadow:none; letter-spacing:.035em }
+#lowerScreen .map-context button:not(.active) { border-color:var(--edge); background:#1a3547 }
+#lowerScreen .map-context button:hover:not(:disabled) { color:#fff; background:#264e61 }
+#lowerScreen .map-context #observeAll { background:transparent; color:#b0d9f5 }
+#lowerScreen .map-context #observeAll:hover:not(:disabled) { background:#183548 }
+#lowerScreen #mapLevels,.segmented { background:var(--well); border-color:var(--line) }
+#lowerScreen #mapLevels button:not(.active) { border-color:transparent; background:transparent }
+#lowerScreen #mapLevels button:not(.active):hover { background:#17394a }
+#lowerScreen #mapLevels button.active,.segmented button.active {
+  background:var(--selected); color:#94f1dc; border-color:#34736f;
+}
+#lowerScreen .tool-strip { background:var(--rail); border-color:var(--seam) }
+.tool-strip button { color:#b2c9d8; border-radius:6px; font-size:12px }
+.tool-strip button svg { stroke-width:1.7; width:21px; height:21px }
+.tool-strip button[aria-pressed=true] {
+  background:#173f48; border-color:#286069; color:#96f3de; box-shadow:-4px 0 0 -1px var(--mint);
+}
+#lowerScreen .map-rail,#lowerScreen .hierarchy-dock {
+  background:#0a1e2de8; border-color:#92bed453; border-radius:8px;
+  box-shadow:0 3px 10px #030f1947; backdrop-filter:blur(9px);
+}
+#lowerScreen .map-bottom { background:#0f2332; border-color:var(--seam) }
+#lowerScreen .map-bottom button { background:#173749; border-color:var(--edge) }
+#lowerScreen .hierarchy-item.is-observed { background:#194554; box-shadow:inset 0 -2px var(--blue) }
+#lowerScreen .hierarchy-item.is-picked { background:#174f50; box-shadow:inset 0 -2px var(--mint) }
+#lowerScreen .hierarchy-item:hover { background:#234858 }
+.hierarchy-dock .hierarchy-name { font-size:16px; font-weight:650; min-width:24px }
+.hierarchy-dock .hierarchy-size { font-size:13px; font-weight:600 }
+#lowerScreen .hierarchy-toggle { color:var(--muted) }
+
+/* The existing SVG label hit rectangle follows the collision solver. No new
+   overlays or targets: the same compact caption stays attached to the point. */
+#markers .h-node .h-label > rect.hit {
+  fill:#0c2031d9; stroke:#b5d6eb38; stroke-width:1; rx:4px;
+}
+#markers .h-node .h-label text { stroke:none; font-weight:600; transform:translateX(2px) }
+#markers .h-node .h-label text.status { stroke:none; font-weight:500 }
+#markers .h-node .h-issue text { stroke:none; transform:translateY(4px) }
+#markers .h-node .h-issue path { filter:none; stroke-width:1.75 }
+#markers .h-node .anchor-ring { fill:#0b2335bd }
+#markers .h-node:is(.is-current,.is-inspected,.is-observed,.is-picked,:hover,:focus-visible) .h-label > rect.hit {
+  stroke:#8ed8cdad; fill:#092836ed;
+}
+#markers .h-node.is-picked .h-label > rect.hit { stroke:var(--mint); fill:#0b343eed }
+#mapTooltip.map-tooltip { background:#0c2131ed; border-radius:7px; color:#cfe0e9; backdrop-filter:blur(6px) }
+#mapTooltip.map-tooltip b { color:#f4fbff }
+#coverageLayer .coverage-shape { stroke-linejoin:round }
+#coverageLayer radialGradient stop:last-child { stop-opacity:.43 }
+#coverageLayer radialGradient stop:nth-child(2) { stop-opacity:.22 }
+#lowerScreen .inspector { border-color:#395668 }
+#lowerScreen .panel-tabs button { position:relative; color:#a9c2d2; line-height:1.1 }
+#lowerScreen .panel-tabs button[aria-selected=true] {
+  color:#90f0da; border-color:var(--mint); background:linear-gradient(transparent,#77dfcd1c);
+}
+#lowerScreen .panel-tabs button:hover { background-color:#203f50; color:#effafa }
+.panel-tabs #alertCount { min-width:16px; padding:2px; border-radius:4px; font-size:11px; background:#233949; color:#d8e9f1 }
+.panel-tabs #alertCount:not(:empty) { font-weight:650 }
+#lowerScreen .panel-tabs button[data-panel=alerts] #alertCount { background:#ffd27c26; color:var(--amber) }
+#levelFacts { background:#0d2130; border-radius:6px; padding:9px 10px; margin:8px 0 12px }
+#levelHealth { color:#afd7f5 }
+#levelDetail { color:#c3d7e1 }
+#levelFacts .level-gauge { height:5px; border-radius:2px }
+#pickInfo { color:#c1d7e6 }
+#panel-fleet #wideMatrix { color:#b3ddf7; background:#183342 }
+#lowerScreen #panel-fleet .node-cell:not(.danger,.warning),#mapDialog .node-cell:not(.danger,.warning) {
+  color:#caf2eb; background:#173843; border-color:#2a515c; font-weight:500
+}
+#lowerScreen #panel-fleet .node-cell[aria-pressed=true],#mapDialog .node-cell[aria-pressed=true] {
+  outline:2px solid var(--mint); outline-offset:-2px; box-shadow:inset 0 -4px 0 #72dfc947; font-weight:700
+}
+#lowerScreen #panel-fleet .node-cell:focus-visible,#mapDialog .node-cell:focus-visible { outline:2px solid var(--amber); outline-offset:0 }
+#lowerScreen #panel-fleet .node-cell:hover,#mapDialog .node-cell:hover { border-color:#d5fdf6; filter:brightness(1.2) }
+#lowerScreen .mini-tabs button.active { color:#8aebd5; border-color:var(--mint); font-weight:600 }
+#alertTools #adTotals { color:#c6dbe9 }
+#alertList .ad-card[open] { border-bottom-color:#496575 }
+#alertList .ad-card[open]>summary { color:#f6fbfe }
+#alertList .ad-event { background:#0e202e; padding:9px 10px; border-radius:0 5px 5px 0 }
+#alertList .ad-event p { color:#b8cbda }
+#alertList .ad-event .ad-actions button { border-color:#35576c }
+#alertList .ad-locate { border-color:#397770; background:#13383e }
+#alertList .ad-card summary:hover { color:var(--mint) }
+#inspector .telemetry-strip { background:var(--well); border-color:var(--seam) }
+#inspector .telemetry-strip small,#inspector .telemetry-strip span { color:var(--muted) }
+#inspector .telemetry-strip b { letter-spacing:.015em }
+#inspector .object-heading { background:#112635 }
+#inspector .channel-status button:hover:not(:disabled) { background:#173746 }
+#inspector .direction-pad button:not(:disabled),#inspector .vertical-pad button:not(:disabled) { border-color:#466c81 }
+#inspector .flight-controls button:active:not(:disabled) { background:#244f54; color:var(--mint); border-color:var(--mint) }
+#spatialEditor :is(input,select):not([type=checkbox]) { border-color:#3c5c71 }
+#spatialEditor .sp-caution:not(:empty) { color:var(--amber) }
+#mapDialog,.ad-dialog { border-color:#416073; box-shadow:0 16px 55px #030d1870 }
+#mapDialog::backdrop { background:#06101a96; backdrop-filter:blur(3px) }
+#videoGrid .video-tile { background:#091825; border-color:#355264 }
+#videoGrid .video-tile.selected { border-color:var(--mint) }
+#videoGrid .tile-footer { font-variant-numeric:tabular-nums }
+
+.panel-tabs [data-panel="fleet"] { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E") }
+.panel-tabs [data-panel="control"] { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h8m4 0h4M4 17h3m4 0h9M16 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'/%3E%3C/svg%3E") }
+.panel-tabs [data-panel="camera"] { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11v2a9 9 0 0 0 18 0v-2M12 22v-3M6 4h12v9a6 6 0 1 1-12 0zM15 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0'/%3E%3C/svg%3E") }
+.panel-tabs [data-panel="channels"] { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h13v14H3zM16 10l5-4v12l-5-4M6 9h5'/%3E%3C/svg%3E") }
+.panel-tabs [data-panel="alerts"] { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 22 20H2zM12 9v4m0 3v.3'/%3E%3C/svg%3E") }
+.panel-tabs [data-panel="planning"] { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18l5-9 7 5 5-9M2 17h3v3H2zM7 7h3v3H7zM14 12h3v3h-3zM19 3h3v3h-3z'/%3E%3C/svg%3E") }
+#fitMap { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v5m0 10v5M2 12h5m10 0h5M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0'/%3E%3C/svg%3E") }
+#foldInspector { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") }
+#zoomIn { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M12 4v16'/%3E%3C/svg%3E") }
+#zoomOut { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16'/%3E%3C/svg%3E") }
+#backMap { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E") }
+#openGroupCommand { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v12H3zM7 9l2 2-2 2m5 0h4M9 20h6'/%3E%3C/svg%3E") }
+#openMissionGraph { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9h6v6H2zm14-6h6v6h-6zm0 12h6v6h-6zM8 12h4V6h4m-4 6v6h4'/%3E%3C/svg%3E") }
+#observeAll { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'/%3E%3C/svg%3E") }
+#wideMatrix { --glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5m13-5h5v5m0 8v5h-5m-8 0H3v-5M9 9h6v6H9z'/%3E%3C/svg%3E") }
+#lowerScreen :where(.map-rail button,.panel-tabs button,#wideMatrix,.core-actions button,#observeAll)::before {
+  content:""; display:inline-block; pointer-events:none;
+  width:17px; height:17px; background:currentColor;
+  mask:var(--glyph) center / contain no-repeat;
+}
+#lowerScreen .panel-tabs button::before { display:block; margin:0 auto 4px; width:18px; height:18px }
+#lowerScreen .map-rail button:is(#fitMap,#backMap,#zoomIn,#zoomOut,#foldInspector) { font-size:0; padding:0; line-height:1 }
+#lowerScreen .map-rail button::before { width:20px; height:20px; vertical-align:middle }
+#lowerScreen #foldInspector[aria-expanded=false]::before { transform:rotate(180deg) }
+#lowerScreen :is(#wideMatrix,.core-actions button,#observeAll)::before { margin-right:6px; vertical-align:-3.5px; width:16px; height:16px }
+@container (max-width:850px) {
+  #lowerScreen .map-heading :is(.core-actions button,#observeAll)::before { display:none }
+}
+@media (min-width:1500px) and (min-height:950px) {
+  #lowerScreen .map-pane { --tools:64px; --header:62px; --foot:40px }
+  #lowerScreen .tool-strip { gap:7px; padding:8px 6px }
+  #lowerScreen .tool-strip button { padding-block:8px; gap:5px; font-size:13px }
+  #lowerScreen .tool-strip button svg { width:23px; height:23px }
+  #lowerScreen .panel-tabs button { min-height:61px; font-size:15px }
+  #lowerScreen .panel-tabs button::before { width:20px; height:20px; margin-bottom:5px }
+  #lowerScreen .map-context .map-heading button { min-height:40px; font-size:14px }
+  #lowerScreen #mapLevels button { min-height:36px; font-size:14px }
+  #lowerScreen .map-rail button { min-width:44px; min-height:44px }
+  #lowerScreen #panel-fleet .node-cell { min-height:39px; font-size:14px }
+  #lowerScreen #panel-fleet :is(.button-row,.segmented) button { min-height:38px; font-size:14px }
+  #lowerScreen #levelDetail,#lowerScreen #pickInfo,#lowerScreen .map-bottom,.hierarchy-dock .hierarchy-item .hierarchy-size { font-size:13px }
+}
+@media (max-height:710px) {
+  #lowerScreen .panel-tabs button::before { width:16px; height:16px; margin-bottom:2px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-header button,#inspector button,#mapDialog button { transition:none }
+}
+
+/* On the short 16:10 display keep the whole direction pad in the first
+   viewport. The same scroll container remains available for long messages. */
+@media (min-width:801px) and (max-height:940px) {
+  #inspector .object-heading { padding:10px 16px; gap:10px }
+  #inspector .object-heading h2 { font-size:20px; line-height:1.25 }
+  #inspector .object-heading .observation-scope { margin-top:2px }
+  #inspector .telemetry-strip { padding:6px 0; margin:0 16px }
+  #inspector .telemetry-strip b { font-size:20px; line-height:1.38 }
+  #inspector .telemetry-strip > div { padding-inline:8px }
+  #inspector .telemetry-strip > div:last-child { padding-right:0 }
+  #inspector .receipt { min-height:40px; padding:10px 16px }
+  #inspector #panel-control { padding-block:11px }
+  #inspector #panel-control .field { display:flex; align-items:center; justify-content:space-between; margin:2px 0 10px }
+  #inspector #manualSpeed { margin:0; width:68% }
+  #inspector #manualState { min-height:32px; padding:6px 0 }
+  #inspector .flight-controls { margin:10px 0 14px }
+  #inspector .direction-pad { grid-template-rows:repeat(3,57px); gap:6px }
+  #inspector .vertical-pad button { height:85px }
+  #inspector .flight-controls [data-move] { font-size:22px }
+  #inspector .range-row { margin:10px 0 }
+}
+#inspector .flight-controls [data-move].held:not(:disabled) { color:#082d2f; background:var(--mint); border-color:var(--mint) }

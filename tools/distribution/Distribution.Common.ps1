@@ -34,13 +34,18 @@ function Get-DemoPaths {
 
 function Test-DemoWritableDirectory {
     param([string]$Directory)
-    # Keep a single diagnostic record per folder instead of disposable probe files.
+    $probe = $null
     try {
         [IO.Directory]::CreateDirectory($Directory) | Out-Null
-        $record = Join-Path $Directory 'SwarmCC-startup-check.log'
-        [IO.File]::AppendAllText($record, (Get-Date -Format o) + " writable" + [Environment]::NewLine)
+        $probe = Join-Path $Directory ('.swarmcc-write-test-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+        [IO.File]::WriteAllText($probe, 'write-check')
         return $true
     } catch { return $false }
+    finally {
+        if ($probe -and (Test-Path -LiteralPath $probe -PathType Leaf)) {
+            Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 function Get-DemoEnvironment {
@@ -62,9 +67,9 @@ function Get-DemoEnvironment {
         if (-not $paths.Exe) { $errors.Add('缺少打包的 SwarmCCGimbal.exe。请重新完整解压交付包。') }
         elseif ((Get-Item -LiteralPath $paths.Exe).Length -lt 1024) { $errors.Add('SwarmCCGimbal.exe 大小异常，文件可能未完整解压。') }
         $required = @(
-            'Web/review-model.js', 'Web/review.js', 'Web/review.css', 'Web/lab.js', 'Web/lab.html',
             'Web/index.html', 'Web/styles.css', 'Web/app.js', 'Web/core.js',
             'Web/mission-control.js', 'Web/mission-control.css', 'Web/input-control.js',
+            'Web/input-preferences.js', 'Web/input-preferences.css',
             'Web/map-interaction.js', 'Web/coverage-geometry.js', 'Web/coverage-model.js',
             'Web/assets/map.jpg', 'Web/assets/terrain-height.png', 'Web/assets/terrain-contours.svg',
             'Data/terrain.json', 'Data/terrain.jpg'

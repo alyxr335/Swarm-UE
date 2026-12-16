@@ -32,5 +32,49 @@
     }
     snapshot(){const h=this.current;return h?{vehicleId:h.vehicleId,acquiring:!h.controlId,inputSeq:h.seq}:null}
   }
-  return{PressLease};
+  // Keep the same point/hold split as FSwarmHeldAxis. OS repeat must not
+  // generate extra steps, and camera keys never synthesize movement inputs.
+  const cameraCodes={
+    ArrowLeft:[0,-1], ArrowRight:[0,1], ArrowUp:[1,1], ArrowDown:[1,-1],
+    KeyA:[0,-1], KeyD:[0,1], KeyW:[1,1], KeyS:[1,-1],
+    Equal:[2,-1], NumpadAdd:[2,-1], Minus:[2,1], NumpadSubtract:[2,1]
+  };
+  class LensKeys {
+    constructor(){this.clear()}
+    clear(){
+      this.pressed=new Set();
+      this.axes=Array.from({length:3},()=>({sign:0,start:0,last:0}));
+    }
+    accepts(code,pref){
+      return Object.hasOwn(cameraCodes,code)&&(!code.startsWith('Key')||pref.cameraWASD);
+    }
+    down(code,now,pref){
+      if(!this.accepts(code,pref)||this.pressed.has(code))return null;
+      this.pressed.add(code);
+      return this.advance(now,pref);
+    }
+    up(code,now,pref){
+      if(!this.pressed.delete(code))return null;
+      return this.advance(now,pref);
+    }
+    advance(now,pref){
+      const signs=[0,0,0],bits=[0,0,0];
+      for(const code of this.pressed){
+        const [axis,sign]=cameraCodes[code];
+        bits[axis]|=sign>0?1:2;
+        signs[axis]=bits[axis]===3?0:sign;
+      }
+      return this.axes.map((a,i)=>{
+        const sign=signs[i];
+        if(sign!==a.sign){
+          a.sign=sign;a.start=a.last=now;
+          return sign*(i===2?pref.zoomStep:pref.tapDegrees);
+        }
+        const elapsed=Math.max(0,Math.min(100,now-Math.max(a.last,a.start+160)));
+        a.last=now;
+        return sign*elapsed/1000*(i===2?pref.zoomRate:pref.turnRate);
+      });
+    }
+  }
+  return{PressLease,LensKeys};
 });

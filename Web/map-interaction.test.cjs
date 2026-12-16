@@ -7,3 +7,11 @@ test('two-to-one transition does not jump or create a tap',()=>{const g=new M.Ge
 test('pinch without movement never places a waypoint; next new tap works',()=>{const g=new M.Gesture();g.down(1,{x:10,y:20},v);g.down(2,{x:20,y:20},v);assert.equal(g.up(2,v),false);assert.equal(g.up(1,v),false);g.down(3,{x:10,y:20},v);assert.equal(g.up(3,v),true)});
 test('cancel and late pointer-up never place points',()=>{const g=new M.Gesture();g.down(1,{x:10,y:20},v);g.cancel();assert.equal(g.up(1,v),false);assert.equal(g.move(1,{x:20,y:30},v),null)});
 test('trackpad pans; ctrl-wheel zooms about cursor; explicit mouse mode zooms',()=>{const p={x:400,y:300},e={deltaX:15,deltaY:30,deltaMode:0,ctrlKey:false};assert.deepEqual(M.wheel(v,p,e),{zoom:2,pan:{x:25,y:-80}});for(const [ev,mode]of [[{...e,ctrlKey:true},'pan'],[e,'zoom']]){const n=M.wheel(v,p,ev,mode);assert.ok(n.zoom<2);near(M.worldAt(p,n).x,M.worldAt(p,v).x)}});
+
+test('DOMPoint-like coordinates on the prototype survive pan and pinch rebasing',()=>{
+ const {Gesture}=require('./map-interaction.js'),g=new Gesture(),v={zoom:1,pan:{x:0,y:0}};
+ const point=(x,y)=>Object.create({get x(){return x},get y(){return y}});
+ g.down(2,point(10,30),v);g.down(3,point(110,30),v);
+ const m=g.move(3,point(210,30),v);assert.equal(m.zoom,2);assert.deepEqual(m.pan,{x:-10,y:-30});
+ g.up(3,m);const p=g.move(2,point(30,40),m);assert.deepEqual(p.pan,{x:10,y:-20});
+});

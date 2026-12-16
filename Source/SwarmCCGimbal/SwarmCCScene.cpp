@@ -2,7 +2,10 @@
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/ExponentialHeightFog.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -11,6 +14,7 @@
 #include "EngineUtils.h"
 #include "InputCoreTypes.h"
 #include "HAL/PlatformTime.h"
+#include "HAL/FileManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/Material.h"
@@ -71,6 +75,32 @@ void Exposure(FPostProcessSettings& P)
     P.bOverride_AutoExposureApplyPhysicalCameraExposure=true; P.AutoExposureApplyPhysicalCameraExposure=false;
     P.bOverride_AutoExposureBias=true; P.AutoExposureBias=0;
     P.bOverride_MotionBlurAmount=true; P.MotionBlurAmount=0;
+    // Keep the satellite texture warm, but soften its red cast across all views.
+    P.bOverride_ColorSaturation=true; P.ColorSaturation=FVector4(1,1,1,.78);
+    P.bOverride_ColorGain=true; P.ColorGain=FVector4(.94,1.02,1.09,1);
+    P.bOverride_Sharpen=true; P.Sharpen=.45f;
+    P.bOverride_VignetteIntensity=true; P.VignetteIntensity=.10f;
+}
+void ConfigureDesertAtmosphere(UWorld* World)
+{
+    // The DEM is finite. Restrict aerial haze to distant terrain and the horizon,
+    // leaving the first 3.5 km clear for the near cameras. UE distances are cm.
+    for (TActorIterator<AExponentialHeightFog> It(World); It; ++It)
+    {
+        if (auto* Fog=It->GetComponent())
+        {
+            Fog->SetStartDistance(350000.f);
+            Fog->SetFogHeightFalloff(.012f);
+            Fog->SetFogDensity(.0009f);
+            Fog->SetFogMaxOpacity(.82f);
+            Fog->SetFogInscatteringColor(FLinearColor(.32f,.48f,.67f));
+        }
+    }
+    for (TActorIterator<ASkyAtmosphere> It(World); It; ++It)
+    {
+        if (auto* Sky=It->GetComponent())
+            Sky->SetSkyLuminanceFactor(FLinearColor(2.1f,2.3f,2.5f));
+    }
 }
 }
 
@@ -85,6 +115,8 @@ ASwarmCCScene::ASwarmCCScene()
 void ASwarmCCScene::BeginPlay()
 {
     Super::BeginPlay(); Session=FGuid::NewGuid().ToString(EGuidFormats::DigitsWithHyphens); StartedAt=NowMs();
+    LoadPreferences();
+    ConfigureDesertAtmosphere(GetWorld());
     TerrainReady=LoadTerrain();
     if(!TerrainReady) UE_LOG(LogTemp,Error,TEXT("SwarmCC terrain unavailable: %s"),*TerrainError);
     SpawnVehicles(); UpdateVehicles(); CreateCaptures(); CreateNativeViews(); StartHttp();
@@ -123,7 +155,10 @@ bool ASwarmCCScene::LoadTerrain()
     for(int32 I=0;I<Triangles.Num();I+=3) { int32 A=Triangles[I],B=Triangles[I+1],C=Triangles[I+2]; FVector N=FVector::CrossProduct(Vertices[C]-Vertices[A],Vertices[B]-Vertices[A]); Normals[A]+=N; Normals[B]+=N; Normals[C]+=N; }
     for(auto& N:Normals) N.Normalize();
     Terrain->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,false);
-    if(auto Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SwarmCC/M_Terrain.M_Terrain"))) Terrain->SetMaterial(0,Mat);
+    // Material-only variation. Both use the same satellite UVs, geometry and DEM.
+    auto* Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SwarmCC/M_InspectionSurface.M_InspectionSurface"),nullptr,LOAD_NoWarn);
+    if(!Surface) Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SwarmCC/M_Terrain.M_Terrain"));
+    if(Surface) Terrain->SetMaterial(0,Surface);
     Terrain->SetCastShadow(true); return true;
 }
 double ASwarmCCScene::Ground(double East,double North) const
@@ -137,10 +172,69 @@ FVector ASwarmCCScene::MapPoint(double X,double Y,double Agl) const
 { double E=(X/1600.-.5)*WidthM,N=(.5-Y/1067.)*HeightM; return FVector(E,N,Ground(E,N)+Agl)*100; }
 void ASwarmCCScene::SpawnVehicles()
 {
-    UStaticMesh* Sphere=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    UStaticMesh* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
-    UStaticMesh* Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     UMaterialInterface* BaseMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SwarmCC/M_Node.M_Node"));
+    auto Finish=[&](FLinearColor Tint)
+    {
+        auto* Mat=BaseMat?UMaterialInstanceDynamic::Create(BaseMat,this):nullptr;
+        if(Mat) Mat->SetVectorParameterValue(TEXT("Tint"),Tint);
+        return Mat;
+    };
+    auto* Graphite=Finish(FLinearColor(.028f,.037f,.048f));
+    auto* Alloy=Finish(FLinearColor(.28f,.32f,.36f));
+    UMaterialInstanceDynamic* GroupTint[]={Finish(FLinearColor(.17f,.48f,.7f)),Finish(FLinearColor(.1f,.6f,.52f))};
+
+    // Build one faceted airframe template, batched by finish. Local axes +X forward, +Z up, cm.
+    FProcMeshSection Chassis,Shell,Trim;
+    auto Panel=[](FProcMeshSection& S,FVector Center,FVector Half,double Taper=1.,FRotator Rotation=FRotator::ZeroRotator)
+    {
+        const double X=Half.X,Y=Half.Y,Cut=.58*FMath::Min(X,Y);
+        const FVector2D Rim[]={{X,Y-Cut},{X-Cut,Y},{Cut-X,Y},{-X,Y-Cut},
+                               {-X,Cut-Y},{Cut-X,-Y},{X-Cut,-Y},{X,Cut-Y}};
+        const FQuat Q=Rotation.Quaternion();
+        auto Vertex=[&](FVector P,FVector N,FVector T)
+        {
+            auto& V=S.ProcVertexBuffer.AddDefaulted_GetRef();
+            V.Position=Center+Q.RotateVector(P); V.Normal=Q.RotateVector(N);
+            V.Tangent=FProcMeshTangent(Q.RotateVector(T),false);
+            S.SectionLocalBox+=V.Position;
+        };
+        FVector Top[8],Bottom[8];
+        const uint32 Cap=S.ProcVertexBuffer.Num();
+        for(uint32 I=0;I<8;++I)
+        {
+            Top[I]=FVector(Rim[I]*Taper,Half.Z); Bottom[I]=FVector(Rim[I],-Half.Z);
+            Vertex(Top[I],FVector::UpVector,FVector::ForwardVector);
+            Vertex(Bottom[I],-FVector::UpVector,FVector::ForwardVector);
+            const uint32 K=Cap+2*I;
+            if(I>=2) S.ProcIndexBuffer.Append({Cap,K,K-2,Cap+1,K-1,K+1});
+        }
+        // Separate rim normals keep the bevels crisp under the scene's directional light.
+        for(int32 I=0;I<8;++I)
+        {
+            const int32 J=(I+1)%8;
+            const FVector T=(Bottom[J]-Bottom[I]).GetSafeNormal();
+            const FVector N=FVector::CrossProduct(T,Top[I]-Bottom[I]).GetSafeNormal();
+            const uint32 K=S.ProcVertexBuffer.Num();
+            Vertex(Bottom[I],N,T); Vertex(Bottom[J],N,T); Vertex(Top[J],N,T); Vertex(Top[I],N,T);
+            S.ProcIndexBuffer.Append({K,K+2,K+1,K,K+3,K+2});
+        }
+    };
+    Panel(Chassis,{0,0,-10},{86,42,14},1.06);
+    Panel(Shell,{0,0,10},{90,45,11},.78);
+    Panel(Trim,{-22,0,21},{46,13,3},.9);
+    Panel(Trim,{-90,0,-6},{3,19,5});
+    Panel(Chassis,{74,0,-35},{17,19,15},.85);
+    Panel(Shell,{90,0,-35},{12,12,3},1.,FRotator(-90,0,0));
+    Panel(Chassis,{94,0,-35},{9,9,2},1.,FRotator(-90,0,0));
+    for(int32 X:{-1,1}) for(int32 Y:{-1,1})
+    {
+        const FVector Hub(X*130,Y*130,0);
+        Panel(Chassis,Hub*.5,{92,9,7},.85,FRotator(0,X*Y*45,0));
+        Panel(Shell,Hub,{15,15,11},.88);
+        Panel(Trim,Hub+FVector(0,0,13),{12,12,2});
+        Panel(Chassis,Hub+FVector(0,0,18),{47,5,1.25},.9,FRotator(0,X*Y*45+X*29,0));
+        Panel(Shell,Hub+FVector(0,0,19),{6,6,4},.7);
+    }
     for(int32 I=0;I<96;I++)
     {
         FSwarmVehicle V; V.Id=FString::FromInt(I+1); V.Group=FString::Chr(TCHAR('A'+I/24)); V.Squad=V.Group+FString::Printf(TEXT("-%d"),(I%24)/6+1); V.Battery=68+(I*7)%29;
@@ -151,15 +245,19 @@ void ASwarmCCScene::SpawnVehicles()
         Vehicles.Add(V); SelectedIndices.Add(I);
         AActor* D=GetWorld()->SpawnActor<AActor>(); D->Tags.Add(FName(*V.Id));
         auto Root=NewObject<USceneComponent>(D,TEXT("BodyRoot")); D->SetRootComponent(Root); Root->RegisterComponent();
-        UMaterialInstanceDynamic* Mat=BaseMat?UMaterialInstanceDynamic::Create(BaseMat,D):nullptr;
-        if(Mat) Mat->SetVectorParameterValue(TEXT("Tint"),I/24%2?FLinearColor(.1f,.6f,.52f):FLinearColor(.17f,.48f,.7f));
-        auto Part=[&](UStaticMesh* Mesh,const FVector& Pos,const FVector& Scale,const FRotator& Rot)
-        { auto C=NewObject<UStaticMeshComponent>(D); C->SetStaticMesh(Mesh); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetupAttachment(Root); C->RegisterComponent(); C->SetRelativeLocation(Pos); C->SetRelativeScale3D(Scale); C->SetRelativeRotation(Rot); if(Mat) C->SetMaterial(0,Mat); };
-        Part(Sphere,FVector::ZeroVector,FVector(1.8,.9,.48),FRotator::ZeroRotator);
-        Part(Cube,FVector::ZeroVector,FVector(3.8,.16,.14),FRotator(0,45,0));
-        Part(Cube,FVector::ZeroVector,FVector(3.8,.16,.14),FRotator(0,-45,0));
-        for(int32 X:{-1,1}) for(int32 Y:{-1,1}) Part(Cylinder,FVector(X*130,Y*130,18),FVector(.95,.95,.025),FRotator::ZeroRotator);
-        Part(Sphere,FVector(80,0,-35),FVector(.32,.32,.3),FRotator::ZeroRotator);
+        auto* Airframe=NewObject<UProceduralMeshComponent>(D);
+        Airframe->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Airframe->SetupAttachment(Root);
+        Airframe->SetProcMeshSection(0,Chassis);
+        Airframe->SetProcMeshSection(1,Shell);
+        Airframe->SetProcMeshSection(2,Trim);
+        if(BaseMat)
+        {
+            Airframe->SetMaterial(0,Graphite);
+            Airframe->SetMaterial(1,Alloy);
+            Airframe->SetMaterial(2,GroupTint[G%2]);
+        }
+        Airframe->RegisterComponent();
         Drones.Add(D);
     }
 }
@@ -234,35 +332,198 @@ FString ASwarmCCScene::StartExecution(const FString& Kind,const FString& PlanId,
     }
     return E.Id;
 }
-void ASwarmCCScene::UpdateNativeInput()
+// One short press always advances one step. A held key then integrates elapsed
+// time, independent of the system's key-repeat speed and the render frame rate.
+double FSwarmHeldAxis::Advance(int32 Next,double Dt,double Tap,double Rate)
+{
+    if(Next!=Direction||!Next)
+    {
+        Direction=Next;
+        HeldSeconds=0;
+        return Next*Tap;
+    }
+    constexpr double Delay=.16;
+    const double Previous=HeldSeconds;
+    HeldSeconds+=FMath::Clamp(Dt,0.,.1);
+    return Direction*Rate*(FMath::Max(HeldSeconds,Delay)-FMath::Max(Previous,Delay));
+}
+
+namespace
+{
+struct FSwarmPrefRange
+{
+    const TCHAR* Name;
+    double FSwarmInputPreferences::*Field;
+    double Min,Max,Step;
+};
+constexpr FSwarmPrefRange InputRanges[]={
+    {TEXT("moveSpeed"),&FSwarmInputPreferences::MoveSpeed,1,20,1},
+    {TEXT("liftSpeed"),&FSwarmInputPreferences::LiftSpeed,1,10,1},
+    {TEXT("turnRate"),&FSwarmInputPreferences::TurnRate,5,180,5},
+    {TEXT("tapDegrees"),&FSwarmInputPreferences::TapDegrees,.5,10,.5},
+    {TEXT("dragScale"),&FSwarmInputPreferences::DragScale,.02,.60,.02},
+    {TEXT("zoomStep"),&FSwarmInputPreferences::ZoomStep,1,20,1},
+    {TEXT("zoomRate"),&FSwarmInputPreferences::ZoomRate,5,90,5}
+};
+FString InputFile(){return FPaths::ProjectSavedDir()/TEXT("SwarmCC/InputPreferences.json");}
+TSharedPtr<FJsonObject> EncodePreferences(const FSwarmInputPreferences& Pref)
+{
+    auto Out=Obj();
+    for(const auto& Range:InputRanges)Out->SetNumberField(Range.Name,Pref.*Range.Field);
+    Out->SetBoolField(TEXT("cameraWASD"),Pref.bCameraWASD);
+    return Out;
+}
+bool DecodePreferences(const TSharedPtr<FJsonObject>& Data,FSwarmInputPreferences& Out)
+{
+    FSwarmInputPreferences Candidate;
+    if(!Data||!BoolField(Data,TEXT("cameraWASD"),Candidate.bCameraWASD))return false;
+    for(const auto& Range:InputRanges)
+    {
+        double Value=0;
+        if(!Number(Data,Range.Name,Value,Range.Min,Range.Max))return false;
+        const double Units=Value/Range.Step;
+        if(!FMath::IsNearlyEqual(Units,FMath::RoundToDouble(Units),.000001))return false;
+        Candidate.*Range.Field=Value;
+    }
+    Out=Candidate;
+    return true;
+}
+}
+
+void ASwarmCCScene::LoadPreferences()
+{
+    FString Json;
+    if(!FFileHelper::LoadFileToString(Json,*InputFile()))return;
+    TSharedPtr<FJsonObject> Data;
+    if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json),Data)||!DecodePreferences(Data,InputPrefs))
+        UE_LOG(LogTemp,Warning,TEXT("SwarmCC input preferences invalid, using defaults"));
+}
+
+bool ASwarmCCScene::StorePreferences(const FSwarmInputPreferences& Next)
+{
+    const FString Path=InputFile(), Temp=Path+TEXT(".tmp");
+    auto& Files=IFileManager::Get();
+    bPreferenceSaveFailed=!Files.MakeDirectory(*FPaths::GetPath(Path),true)
+        ||!FFileHelper::SaveStringToFile(JsonString(EncodePreferences(Next)),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)
+        ||!Files.Move(*Path,*Temp,true);
+    if(bPreferenceSaveFailed)return false;
+    if(Next.bCameraWASD!=InputPrefs.bCameraWASD)ResetNativeKeys();
+    InputPrefs=Next;
+    return true;
+}
+void ASwarmCCScene::ResetPreferences(){StorePreferences(FSwarmInputPreferences{});}
+void ASwarmCCScene::AdjustPreference(int32 Index,int32 Steps)
+{
+    auto Next=InputPrefs;
+    constexpr int32 RangeCount=UE_ARRAY_COUNT(InputRanges);
+    if(Index==RangeCount)Next.bCameraWASD=!Next.bCameraWASD;
+    else if(Index>=0&&Index<RangeCount)
+    {
+        const auto& R=InputRanges[Index];
+        double& Value=Next.*R.Field;
+        Value=FMath::Clamp(FMath::RoundToDouble((Value+Steps*R.Step)*100.)/100.,R.Min,R.Max);
+    }
+    else return;
+    StorePreferences(Next);
+}
+
+void ASwarmCCScene::ResetNativeKeys()
+{
+    if(ManualControl.Owner==TEXT("native"))ReleaseManual();
+    YawAxis={};PitchAxis={};ZoomAxis={};
+    bWaitForNeutral=true;
+}
+void ASwarmCCScene::ToggleInputHelp()
+{
+    bInputHelpOpen=!bInputHelpOpen;
+    ResetNativeKeys();
+}
+
+void ASwarmCCScene::UpdateNativeInput(float DeltaSeconds)
 {
     auto PC=GetWorld()->GetFirstPlayerController();auto VC=GetWorld()->GetGameViewport();
-    bool Focus=PC&&VC&&VC->Viewport&&VC->Viewport->HasFocus()&&VC->Viewport->IsForegroundWindow();
-    if(!Focus){if(ManualControl.Owner==TEXT("native"))ReleaseManual();if(HadNativeFocus&&PC)PC->FlushPressedKeys();HadNativeFocus=false;NativeHUDGesture=false;return;}
+    const bool Focus=PC&&VC&&VC->Viewport&&VC->Viewport->HasFocus()&&VC->Viewport->IsForegroundWindow();
+    if(!Focus)
+    {
+        if(HadNativeFocus){ResetNativeKeys();if(PC)PC->FlushPressedKeys();}
+        HadNativeFocus=false;NativeHUDGesture=false;return;
+    }
     if(!HadNativeFocus){PC->FlushPressedKeys();HadNativeFocus=true;return;}
-    auto& V=Vehicles[Selected];
+    auto Down=[PC](const FKey& K){return PC->IsInputKeyDown(K);};
+    auto Pressed=[PC](const FKey& K){return PC->WasInputKeyJustPressed(K);};
+    if(Pressed(EKeys::F1)||(bInputHelpOpen&&Pressed(EKeys::Escape))){ToggleInputHelp();return;}
+
     float MouseX=0,MouseY=0;PC->GetMousePosition(MouseX,MouseY);
     auto HUD=Cast<ASwarmCCViewportHUD>(PC->GetHUD());
-    bool OverHUD=HUD&&HUD->IsPointerOverPanel(FVector2D(MouseX,MouseY));
-    if(!PC->IsInputKeyDown(EKeys::LeftMouseButton))NativeHUDGesture=false;
-    if(PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)&&HUD)
+    const bool OverHUD=HUD&&HUD->IsPointerOverPanel(FVector2D(MouseX,MouseY));
+    if(!Down(EKeys::LeftMouseButton))NativeHUDGesture=false;
+    const bool WasOpen=bInputHelpOpen;
+    if(Pressed(EKeys::LeftMouseButton)&&HUD)
         NativeHUDGesture=HUD->HandlePointerPress(FVector2D(MouseX,MouseY))||OverHUD;
-    if(NativeLayout==TEXT("quad")){if(ManualControl.Owner==TEXT("native"))ReleaseManual();return;}
-    if(Mode==TEXT("gimbal")&&V.Connected&&!V.VideoFrozen&&!NativeHUDGesture&&!OverHUD)
+    if(WasOpen||bInputHelpOpen)return;
+    if(NativeLayout==TEXT("quad")){ResetNativeKeys();return;}
+
+    auto& V=Vehicles[Selected];
+    const bool Gimbal=Mode==TEXT("gimbal");
+    const bool CameraKeys=Gimbal&&InputPrefs.bCameraWASD;
+    const bool Enabled=Gimbal&&V.Connected&&!V.VideoFrozen;
+    // A key held while switching views, targets or WASD assignments must never
+    // acquire a different meaning until released.
+    if(LastInputVehicle!=Selected||bLastCameraKeys!=CameraKeys||bLastGimbalEnabled!=Enabled)
     {
-        if(PC->IsInputKeyDown(EKeys::LeftMouseButton)){float X=0,Y=0;PC->GetInputMouseDelta(X,Y);if(X!=0||Y!=0)InterruptMissionsFor({Selected},TEXT("原生云台调整，任务链已停止"));V.GimbalYaw=FMath::Clamp(V.GimbalYaw+X*.18,-180.,180.);V.GimbalPitch=FMath::Clamp(V.GimbalPitch+Y*.18,-90.,20.);}
-        if(PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)||PC->WasInputKeyJustPressed(EKeys::MouseScrollDown))InterruptMissionsFor({Selected},TEXT("原生视场角调整，任务链已停止"));
-        if(PC->WasInputKeyJustPressed(EKeys::MouseScrollUp))V.Fov=FMath::Max(20.,V.Fov-5);
-        if(PC->WasInputKeyJustPressed(EKeys::MouseScrollDown))V.Fov=FMath::Min(100.,V.Fov+5);
+        ResetNativeKeys();
+        LastInputVehicle=Selected;bLastCameraKeys=CameraKeys;bLastGimbalEnabled=Enabled;
     }
-    if(PC->WasInputKeyJustPressed(EKeys::SpaceBar)){InterruptMissionsFor({Selected},TEXT("原生窗口停止操控，任务链已停止"));if(ManualControl.VehicleIndex==Selected)ReleaseManual();SetTaskStatus(Selected,TEXT("stopped"));}
-    FVector Input((PC->IsInputKeyDown(EKeys::D)?1:0)-(PC->IsInputKeyDown(EKeys::A)?1:0),(PC->IsInputKeyDown(EKeys::W)?1:0)-(PC->IsInputKeyDown(EKeys::S)?1:0),(PC->IsInputKeyDown(EKeys::E)?1:0)-(PC->IsInputKeyDown(EKeys::Q)?1:0));
+    if(Pressed(EKeys::SpaceBar))
+    {
+        InterruptMissionsFor({Selected},TEXT("原生窗口停止操控，任务链已停止"));
+        if(ManualControl.VehicleIndex==Selected)ReleaseManual();
+        SetTaskStatus(Selected,TEXT("stopped"));ResetNativeKeys();return;
+    }
+    if(bWaitForNeutral)
+    {
+        if(Down(EKeys::W)||Down(EKeys::S)||Down(EKeys::A)||Down(EKeys::D)||Down(EKeys::E)||Down(EKeys::Q)||
+           Down(EKeys::Left)||Down(EKeys::Right)||Down(EKeys::Up)||Down(EKeys::Down)||Down(EKeys::Add)||
+           Down(EKeys::Subtract)||Down(EKeys::Equals)||Down(EKeys::Hyphen))return;
+        bWaitForNeutral=false;
+    }
+    if(Enabled)
+    {
+        auto Active=[&](const FKey& K){return Down(K)||Pressed(K);};
+        const int32 Turn=(Active(EKeys::Right)||(CameraKeys&&Active(EKeys::D)))-(Active(EKeys::Left)||(CameraKeys&&Active(EKeys::A)));
+        const int32 Tilt=(Active(EKeys::Up)||(CameraKeys&&Active(EKeys::W)))-(Active(EKeys::Down)||(CameraKeys&&Active(EKeys::S)));
+        const int32 Zoom=(Active(EKeys::Hyphen)||Active(EKeys::Subtract))-(Active(EKeys::Equals)||Active(EKeys::Add));
+        double Yaw=YawAxis.Advance(Turn,DeltaSeconds,InputPrefs.TapDegrees,InputPrefs.TurnRate);
+        double Pitch=PitchAxis.Advance(Tilt,DeltaSeconds,InputPrefs.TapDegrees,InputPrefs.TurnRate);
+        double Fov=ZoomAxis.Advance(Zoom,DeltaSeconds,InputPrefs.ZoomStep,InputPrefs.ZoomRate);
+        if(!NativeHUDGesture&&!OverHUD)
+        {
+            if(Down(EKeys::LeftMouseButton))
+            {
+                float X=0,Y=0;PC->GetInputMouseDelta(X,Y);
+                Yaw+=X*InputPrefs.DragScale;Pitch+=Y*InputPrefs.DragScale;
+            }
+            Fov+=(Pressed(EKeys::MouseScrollDown)-Pressed(EKeys::MouseScrollUp))*InputPrefs.ZoomStep;
+        }
+        if(Yaw!=0.||Pitch!=0.||Fov!=0.)
+        {
+            InterruptMissionsFor({Selected},TEXT("原生云台调整，任务链已停止"));
+            V.GimbalYaw=FMath::Clamp(V.GimbalYaw+Yaw,-180.,180.);
+            V.GimbalPitch=FMath::Clamp(V.GimbalPitch+Pitch,-90.,20.);
+            V.Fov=FMath::Clamp(V.Fov+Fov,20.,100.);
+        }
+    }
+    const FVector Input(CameraKeys?0:Down(EKeys::D)-Down(EKeys::A),
+                        CameraKeys?0:Down(EKeys::W)-Down(EKeys::S),Down(EKeys::E)-Down(EKeys::Q));
     if(Input.IsNearlyZero()||!Running||!V.Connected)
     {if(ManualControl.Owner==TEXT("native"))ReleaseManual();return;}
     if(ManualControl.Owner==TEXT("native")&&ManualControl.VehicleIndex!=Selected)ReleaseManual();
     if(ManualControl.Id.IsEmpty())AcquireManual(Selected,TEXT("native"));
     if(ManualControl.Owner==TEXT("native")&&ManualControl.VehicleIndex==Selected)
-    {V.Velocity=Input.GetClampedToMaxSize(1)*8;ManualControl.ExpiresAt=MonoMs()+500;ManualControl.InputSeq++;NativeMoving=true;}
+    {
+        V.Velocity=Input.GetClampedToMaxSize(1)*FVector(InputPrefs.MoveSpeed,InputPrefs.MoveSpeed,InputPrefs.LiftSpeed);
+        ManualControl.ExpiresAt=MonoMs()+500;ManualControl.InputSeq++;NativeMoving=true;
+    }
 }
 void ASwarmCCScene::CreateCaptures()
 {
@@ -352,7 +613,7 @@ void ASwarmCCScene::Tick(float Dt)
     if(!NativeInputConfigured)if(auto PC=GetWorld()->GetFirstPlayerController())
     {FInputModeGameOnly InputMode;InputMode.SetConsumeCaptureMouseDown(false);PC->SetInputMode(InputMode);PC->bShowMouseCursor=true;if(auto VC=GetWorld()->GetGameViewport()){VC->SetMouseCaptureMode(EMouseCaptureMode::CaptureDuringMouseDown);VC->SetMouseLockMode(EMouseLockMode::LockOnCapture);VC->SetHideCursorDuringCapture(false);}NativeInputConfigured=true;}
     NativeFrameMs=NativeFrameMs==0?Dt*1000:FMath::Lerp(NativeFrameMs,double(Dt)*1000,.08);
-    ExpireManual();UpdateNativeInput();
+    ExpireManual();UpdateNativeInput(Dt);
     if(Running) SimTime+=Dt; UpdateVehicles(Dt); UpdateTasks(Dt); UpdateCamera(0); StateSequence++;
     DrawPlans(); TickNativeViews();
     // Explicit, one-time demonstration fault bootstrap; GET requests never inject failures.
@@ -398,7 +659,12 @@ TSharedPtr<FJsonObject> ASwarmCCScene::State() const
 {
     auto O=Obj(); O->SetNumberField(TEXT("schemaVersion"),1); O->SetStringField(TEXT("sessionId"),Session); O->SetStringField(TEXT("source"),TEXT("UE_LOCAL_SIMULATION")); O->SetNumberField(TEXT("serverTime"),NowMs()); O->SetNumberField(TEXT("sequence"),StateSequence); O->SetBoolField(TEXT("running"),Running); O->SetStringField(TEXT("selectedVehicleId"),Vehicles[Selected].Id); O->SetStringField(TEXT("viewMode"),Mode); O->SetBoolField(TEXT("terrainReady"),TerrainReady); O->SetStringField(TEXT("terrainError"),TerrainError);
     TArray<FString> Scope;for(int32 I:SelectedIndices)Scope.Add(Vehicles[I].Id);O->SetArrayField(TEXT("selectedVehicleIds"),Strings(Scope));
-    O->SetNumberField(TEXT("nativeFrameMs"),NativeFrameMs);O->SetNumberField(TEXT("smoothedFPS"),NativeFrameMs>0?1000./NativeFrameMs:0);O->SetStringField(TEXT("nativeInputHint"),TEXT("WASD: north/west/south/east; Q/E: down/up; release: hover; Space: stop; gimbal: drag left mouse / scroll FOV"));
+    O->SetNumberField(TEXT("nativeFrameMs"),NativeFrameMs);O->SetNumberField(TEXT("smoothedFPS"),NativeFrameMs>0?1000./NativeFrameMs:0);
+    O->SetObjectField(TEXT("inputPreferences"),EncodePreferences(InputPrefs));
+    O->SetBoolField(TEXT("inputHelpOpen"),bInputHelpOpen);
+    O->SetStringField(TEXT("nativeInputHint"),Mode==TEXT("gimbal")&&InputPrefs.bCameraWASD?
+        TEXT("WASD / arrows: gimbal; Q/E: down/up; +/-: FOV; Space: stop; F1: help"):
+        TEXT("WASD: north/west/south/east; Q/E: down/up; release: hover; Space: stop; gimbal: arrows / drag, +/- or scroll FOV; F1: help"));
     if(!ManualControl.Id.IsEmpty()){auto M=Obj();M->SetStringField(TEXT("vehicleId"),Vehicles[ManualControl.VehicleIndex].Id);M->SetStringField(TEXT("controlId"),ManualControl.Id);M->SetStringField(TEXT("owner"),ManualControl.Owner);M->SetNumberField(TEXT("expiresInMs"),FMath::Max(0.,ManualControl.ExpiresAt-MonoMs()));M->SetNumberField(TEXT("inputSeq"),ManualControl.InputSeq);O->SetObjectField(TEXT("manualControl"),M);}else O->SetField(TEXT("manualControl"),MakeShared<FJsonValueNull>());
     TArray<FString> Channels; for(int32 I=1;I<Cameras.Num();I++) Channels.Add(Cameras[I].Key); O->SetArrayField(TEXT("channels"),Strings(Channels));
     auto Coord=Obj(); Coord->SetStringField(TEXT("axes"),TEXT("X east, Y north, Z up")); Coord->SetStringField(TEXT("unit"),TEXT("m")); Coord->SetNumberField(TEXT("widthM"),WidthM); Coord->SetNumberField(TEXT("heightM"),HeightM); Coord->SetNumberField(TEXT("baseElevationM"),BaseElevationM);
@@ -500,6 +766,16 @@ TUniquePtr<FHttpServerResponse> ASwarmCCScene::Command(const FHttpServerRequest&
     {HandleTaskCommand(Kind,J,Problem,Code,Accepted,Extra);}
     else if(Kind==TEXT("nativeLayout"))
     {ApplyNativeLayout(J,Problem);}
+    else if(Kind==TEXT("inputPreferences"))
+    {
+        const TSharedPtr<FJsonObject>* Settings=nullptr;
+        FSwarmInputPreferences Next;
+        if(!J->TryGetObjectField(TEXT("preferences"),Settings)||!DecodePreferences(*Settings,Next))
+            Problem=TEXT("请检查操作设置的类型、范围和步长");
+        else if(!StorePreferences(Next))
+        {Problem=TEXT("无法保存操作设置，请检查 Saved 目录写入权限");Code=TEXT("PREFERENCES_IO");}
+        else {Extra=Obj();Extra->SetObjectField(TEXT("preferences"),EncodePreferences(InputPrefs));}
+    }
     else if(Kind==TEXT("manual"))
     {
         FString Action;StringField(J,TEXT("action"),Action);
@@ -624,6 +900,8 @@ TUniquePtr<FHttpServerResponse> ASwarmCCScene::Command(const FHttpServerRequest&
         if(NeedVehicle())
         {
             if(!Vehicles[VI].Connected){Problem=TEXT("Vehicle link is unavailable; no queued command");Code=TEXT("LINK_UNAVAILABLE");}
+            else if(J->HasField(TEXT("keyboard"))&&(VI!=Selected||Mode!=TEXT("gimbal")||NativeLayout!=TEXT("single")||Vehicles[VI].VideoFrozen||bInputHelpOpen))
+            {Problem=TEXT("镜头上下文已经改变，按键输入已取消");Code=TEXT("GIMBAL_CONTEXT");}
             else if(!Number(J,TEXT("yawDeg"),Y,-180,180)||!Number(J,TEXT("pitchDeg"),P,-90,20)||!Number(J,TEXT("fovDeg"),F,20,100)) Problem=TEXT("Gimbal values are outside supported ranges");
             else {InterruptMissionsFor({VI},TEXT("独立云台操作覆盖，任务链已停止"));auto& V=Vehicles[VI];V.GimbalYaw=Y;V.GimbalPitch=P;V.Fov=F;for(int32 I=0;I<Cameras.Num();I++)if((I==0&&Selected==VI)||Cameras[I].VehicleId==Id)UpdateCamera(I);}
         }

@@ -4,62 +4,71 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <link rel="icon" href="data:,"><title>SwarmCC · UE 双屏仿真</title>
+  <title>SwarmCC · UE 双屏仿真</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="mission-control.css">
-  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="map-workspace.css">
+  <link rel="stylesheet" href="alert-desk.css">
+  <link rel="stylesheet" href="hierarchy.css">
+  <link rel="stylesheet" href="spatial-editor.css">
+  <link rel="stylesheet" href="instruments.css">
+  <link rel="stylesheet" href="input-preferences.css">
 </head>
 <body>
   <header class="app-header">
     <a class="brand" href="/" aria-label="SwarmCC 二维主屏"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 7l14 14M21 7L7 21"/><circle cx="7" cy="7" r="5"/><circle cx="21" cy="7" r="5"/><circle cx="7" cy="21" r="5"/><circle cx="21" cy="21" r="5"/></svg><strong>SwarmCC</strong></a>
-    <span id="screenRole" class="screen-role">巡检工作台</span>
+    <span id="screenRole" class="screen-role">下屏 · 二维操控</span>
     <span class="environment">UE 本地仿真</span>
-    <div class="top-health"><span id="connection" class="connection offline">等待 UE</span><span id="fleetCount">— 架接入</span><span id="nativeRate" class="secondary-label" title="UE 回报的平滑帧率">— FPS</span><span id="clock">—:—:—</span></div>
-    <a class="load-link" href="lab.html" target="_blank" rel="noopener">显示测试 ↗</a>
+    <div class="top-health"><span id="connection" class="connection offline">等待 UE</span><span id="fleetCount">— 架接入</span><span class="secondary-label">编排容量 96 架</span><span id="clock">—:—:—</span></div>
     <button id="openUpper" class="quiet" title="打开网页辅助监看；主副屏优先使用 UE 原生实时窗口">辅助监看 <span aria-hidden="true">↗</span></button>
+    <button id="openInputPreferences" type="button" class="quiet" aria-label="操作设置与新手指引" title="操作设置与新手指引" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>操作设置</span></button>
     <button id="simulation" class="quiet" data-requires-connection disabled>暂停仿真</button>
   </header>
 
   <main id="lowerScreen" class="lower-screen">
     <section class="map-pane" aria-label="二维态势地图">
-      <div class="map-context"><div><h1>联合巡检态势</h1><p id="mapSummary">等待 UE 实际节点与位置</p><button id="observeAll" class="quiet observe-all" data-requires-connection disabled>观察全群</button><div class="core-actions"><button id="openGroupCommand" data-requires-connection disabled>群组指令</button><button id="openMissionGraph" data-requires-connection disabled>任务编排</button></div></div><div class="segmented" id="mapLevels" aria-label="信息层级"><button data-level="group" class="active">任务群</button><button data-level="squad">分队</button><button data-level="vehicle">单机</button></div></div>
-      <svg id="map" viewBox="0 0 1600 1067" aria-label="卫星底图与 UE 仿真机位" role="img">
+      <nav class="tool-strip" aria-label="地图工具"><button type="button" data-tool="select" aria-label="点选" aria-pressed="true" title="点选 · 1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 19 13 12.5 14 9 20Z M13 14 18 21"/></svg><span>点选</span></button><button type="button" data-tool="levels" aria-label="层级" aria-pressed="false" title="层级 · 2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>层级</span></button><button type="button" data-tool="locate" aria-label="定位" aria-pressed="false" title="定位 · 3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4M12 18v4M2 12h4M18 12h4 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>定位</span></button><button type="button" data-tool="route" aria-label="航线" aria-pressed="false" title="航线 · 4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h5a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h5 M18 2l3 3-3 3 M3 20a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0"/></svg><span>航线</span></button><button type="button" data-tool="area" aria-label="区域" aria-pressed="false" title="区域 · 5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5 M16 4h5v4 M3 16v4h5 M16 20h5v-4 M6 8h12v8H6Z M6 12h12"/></svg><span>区域</span></button><button type="button" data-tool="camera" aria-label="云台" aria-pressed="false" title="云台 · 6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>云台</span></button><button id="mapHelp" aria-label="快捷键" title="操作帮助 · ?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8"/></svg><span>帮助</span></button></nav>
+      <div class="map-context"><div class="map-heading"><h1>联合巡检</h1><p id="mapSummary">等待 UE 实际节点与位置</p><button id="observeAll" class="quiet observe-all" data-requires-connection disabled>观察全群</button><div class="core-actions"><button id="openGroupCommand" data-requires-connection disabled>群组指令</button><button id="openMissionGraph" data-requires-connection disabled>任务编排</button></div></div><div class="segmented" id="mapLevels" aria-label="信息层级"><button data-level="fleet">编队</button><button data-level="group" class="active">任务群</button><button data-level="squad">分队</button><button data-level="vehicle">单机</button></div></div>
+      <svg id="map" preserveAspectRatio="xMidYMid slice" tabindex="0" viewBox="0 0 1600 1067" aria-label="卫星底图与 UE 仿真机位" role="group">
         <defs><filter id="mapTone"><feColorMatrix type="matrix" values=".078662 .264624 .026714 0 .04 .09567 .32184 .03249 0 .06 .104174 .350448 .035378 0 .08 0 0 0 1 0"/></filter><linearGradient id="fovFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ad0c2" stop-opacity=".03"/><stop offset="1" stop-color="#9ad0c2" stop-opacity=".24"/></linearGradient></defs>
-        <g id="mapWorld"><image id="satelliteLayer" href="assets/map.jpg" width="1600" height="1067" preserveAspectRatio="none" filter="url(#mapTone)"/><image id="heightLayer" href="assets/terrain-height.png" width="1600" height="1067" preserveAspectRatio="none"/><image id="contourLayer" href="assets/terrain-contours.svg" width="1600" height="1067" preserveAspectRatio="none"/><g id="mapGrid"></g><g id="coverageLayer" aria-label="单机足迹融合覆盖示意"></g><g id="trailLayer" pointer-events="none"></g><g id="planLayer"></g><g id="directionLayer"></g><g id="markers"></g></g>
+        <g id="mapWorld"><image id="satelliteLayer" href="assets/map.jpg" width="1600" height="1067" preserveAspectRatio="none" filter="url(#mapTone)"/><image id="heightLayer" href="assets/terrain-height.png" width="1600" height="1067" preserveAspectRatio="none"/><image id="contourLayer" href="assets/terrain-contours.svg" width="1600" height="1067" preserveAspectRatio="none"/><g id="mapGrid"></g><g id="coverageLayer" aria-label="单机足迹融合覆盖示意"></g><g id="trailsLayer"></g><g id="referenceLayer"></g><g id="directionLayer"></g><g id="markers"></g><g id="planLayer"></g></g>
       </svg>
-      <details class="map-layers"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5"/></svg>图层与手势</summary><div class="map-layer-options"><label>地图底图<select id="baseMap"><option value="height">海拔分层设色</option><option value="satellite">卫星影像</option></select></label><label class="layer-check"><input id="showContours" type="checkbox" checked>等高线 · 20 m</label><label class="layer-check"><input id="showCoverage" type="checkbox" checked>机群覆盖示意</label><div id="coverageSettings" class="coverage-settings"><label for="coverageRadius">假定水平半径 <output id="coverageRadiusValue">450 m</output></label><input id="coverageRadius" type="range" min="150" max="900" step="25" value="450" aria-describedby="coverageAssumption"><label class="layer-check"><input id="showFootprints" type="checkbox">显示所选成员单机足迹</label><p id="coverageParticipation">等待遥测</p><p id="coverageAssumption">理想圆形足迹并集；空隙与分离区域保留。半径未标定，不含地形遮挡，也不代表当前云台画面范围。</p></div><label class="layer-check"><input id="showDirection" type="checkbox" checked>云台朝向示意</label><label class="layer-check"><input id="showTrail" type="checkbox" checked>所选单机最近 2 分钟轨迹</label>
-<label class="layer-check"><input id="showPlan" type="checkbox" checked>航线与区域</label>
-<label class="layer-check"><input id="showNumbers" type="checkbox" checked>单机编号</label>
-<label>滚动方式<select id="wheelMode"><option value="pan">触控板 · 双指平移</option><option value="zoom">鼠标 · 滚轮缩放</option></select></label><p>触屏：双指捏合缩放、双指滑动平移。触控板捏合或 Ctrl＋滚动缩放。鼠标可拖动平移。</p><p>覆盖随 UE 机位更新。灰色虚线是失联／陈旧成员的末次足迹，不计入当前覆盖。</p></div></details>
-      <div id="terrainLegend" class="terrain-legend"><div><strong>地面海拔</strong><span>DEM · m</span></div><div class="height-ramp" aria-hidden="true"></div><div class="height-ticks"><span>518</span><span>600</span><span>680</span><span>760</span><span>840</span><span>920</span></div><p id="terrainReadout">加载高程数据…</p><small>Mapzen / USGS · 高程估计</small></div>
+      
+      
+      <div id="selectionBox" hidden></div><div id="contextMenu" hidden></div>
       <div id="mapEmpty" class="map-empty"><span class="empty-symbol" aria-hidden="true">⌖</span><h2>等待仿真数据</h2><p>连接 UE 后显示实际机位。底图是历史卫星影像。</p><button id="retryConnection">重新连接</button></div>
-      <div class="map-rail"><button id="fitMap" title="定位全部实际机位" aria-label="定位全部实际机位">⌖</button><button id="zoomIn" title="放大" aria-label="放大">＋</button><button id="zoomOut" title="缩小" aria-label="缩小">−</button></div>
-      <div id="selectionBox" hidden></div><div id="mapTooltip" class="map-tooltip" hidden></div>
-      <div class="fleet-dock">
-        <div class="fleet-tools"><button id="backView" disabled>↶ 返回</button><button id="fleetHome">全部任务群</button><button id="boxMode" aria-pressed="false" title="拖框选择观察范围，也可按住 Shift 拖动；按 Esc 退出">框选观察</button><span id="fleetInfo"></span><button id="matrixOpen">节点矩阵</button></div>
-        <div id="fleetStrip"></div>
-      </div>
-      <div class="map-bottom"><div class="map-legend"><span><i class="status-dot normal"></i>正常</span><span><i class="status-dot warning"></i>关注</span><span><i class="status-dot danger"></i>失联 / 陈旧</span></div><span id="coverageReadout">覆盖示意 · 非实测</span><span id="mapScale">UE 仿真位置</span><span id="mapZoom">100%</span></div>
+      <div class="map-rail"><button id="foldInspector" title="收起或展开侧栏" aria-label="收起或展开侧栏" aria-expanded="true">›</button><button id="backMap" title="返回上层" aria-label="返回上层">↶</button><button id="fitMap" title="定位全部实际机位" aria-label="定位全部实际机位">⌖</button><button id="zoomIn" title="放大" aria-label="放大">＋</button><button id="zoomOut" title="缩小" aria-label="缩小">−</button></div>
+      <div id="mapTooltip" class="map-tooltip" hidden></div>
+      <div class="map-bottom"><button id="pickSummary" title="选择工具和机群矩阵">选择对象</button><button id="layerOptions" title="图层与手势设置">图层</button><span id="surfaceHeight"></span><div class="map-legend"><span><i class="status-dot normal"></i>正常</span><span><i class="status-dot warning"></i>关注</span><span><i class="status-dot danger"></i>失联 / 陈旧</span></div><span id="coverageReadout">覆盖示意 · 非实测</span><span id="mapScale">UE 仿真位置</span><span id="mapZoom">100%</span></div>
       <div id="drawHint" class="draw-hint" hidden>编辑草稿；应用并启动后驱动本地仿真飞机。</div>
     </section>
 
-    <aside class="inspector" aria-label="所选对象与云台控制">
-      <div class="resize-grip" role="separator" tabindex="0" aria-label="调节侧栏宽度，双击或按 Home 恢复" aria-orientation="vertical" title="拖动调宽 · 双击恢复"></div>
+    <aside id="inspector" class="inspector" aria-label="所选对象与云台控制">
+      <div id="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度" aria-controls="inspector" title="拖动改变宽度 · 双击恢复"></div>
       <section class="object-heading"><div><span class="section-kicker">当前镜头对象</span><h2 id="selectedTitle">尚未选择</h2><p id="selectedGroup">选择仅改变观察对象</p><p id="observationScope" class="observation-scope">观察范围未选择</p></div><select id="vehicleSelect" aria-label="选择单机观察范围与镜头对象" data-requires-connection disabled><option value="">等待飞机</option></select></section>
       <div class="telemetry-strip"><div><span>电量</span><b id="battery">—<small>%</small></b></div><div><span>对地高度</span><b id="altitude">—<small>m</small></b></div><div><span>遥测</span><b id="telemetryAge">—</b></div></div>
-      <div class="panel-tabs" role="tablist"><button role="tab" aria-selected="true" data-panel="control" class="active">操控</button><button role="tab" aria-selected="false" data-panel="camera">云台</button><button role="tab" aria-selected="false" data-panel="channels">多机</button><button role="tab" aria-selected="false" data-panel="alerts">预警 <span id="alertCount">0</span></button><button role="tab" aria-selected="false" data-panel="planning">航线</button><button role="tab" aria-selected="false" data-panel="review">节点</button></div>
+      <div class="panel-tabs" role="tablist"><button role="tab" aria-selected="false" data-panel="fleet">机群</button><button role="tab" aria-selected="true" data-panel="control" class="active">操控</button><button role="tab" aria-selected="false" data-panel="camera">云台</button><button role="tab" aria-selected="false" data-panel="channels">多机</button><button role="tab" aria-selected="false" data-panel="alerts">预警 <span id="alertCount">0</span></button><button role="tab" aria-selected="false" data-panel="planning">规划</button></div>
       <div class="panel-scroll">
-        <section id="panel-review" class="panel-content" role="tabpanel" hidden>
-          <div class="section-head"><h3>节点矩阵</h3><span id="matrixCount"></span></div>
-          <div class="review-filters"><input id="nodeQuery" type="search" placeholder="编号或分队" aria-label="查找编号或分队"><select id="nodeFilter" aria-label="筛选节点"><option value="all">全部状态</option><option value="warn">有异常</option><option value="lost">遥测失效</option><option value="busy">有任务记录</option></select></div>
-          <div class="review-snapshot"><div class="section-head"><strong id="pastTitle"></strong><button id="goLive">回到最新</button></div>
-          <output id="pastData"></output><input type="range" min="0" max="0" value="0" id="pastTime" aria-label="浏览本页最近两分钟的遥测记录">
-          <p>仅回看下方所选编号的遥测。主地图和 UE 保持实时，白色空心点标记历史位置。</p></div>
-          <div id="nodeGrid"></div>
+        <section id="panel-fleet" class="panel-content" role="tabpanel" hidden>
+          <div class="section-head"><h3>机群与选择</h3><button id="wideMatrix">全屏矩阵</button></div>
+          <div id="levelFacts"><div class="level-head"><b id="levelSubject"></b><span id="levelHealth"></span></div><div class="level-gauge" aria-hidden="true"><i></i><i></i><i></i></div><div id="levelDetail"></div></div><div class="segmented full" id="pickModes"><button data-pick="single" class="active">单选</button><button data-pick="multi">多选</button><button data-pick="box">框选</button><button id="pickerDial">轮盘</button></div>
+          <div id="pickInfo" aria-live="polite"></div>
+          <div id="pickBar" class="button-row"><button id="pickFiltered">选中筛选结果</button><button id="clearPicked">清除</button><button id="syncPicked" class="primary">联动副屏</button></div>
+          <div class="matrix-filters"><input id="searchNode" type="search" placeholder="编号或分队" aria-label="查找节点"><select id="groupFilter" aria-label="按任务群筛选"><option value="">全部任务群</option></select><select id="statusFilter" aria-label="按状态筛选"><option value="">全部状态</option><option value="live">在线</option><option value="affected">有预警</option><option value="normal">正常</option><option value="stale">陈旧</option><option value="lost">失联</option></select><select id="phaseFilter" aria-label="按执行状态筛选"><option value="">全部阶段</option></select></div>
+          <div class="mini-tabs"><button data-list="matrix" class="active">编号矩阵</button><button data-list="tree">组织列表</button><button data-list="log">操作记录</button></div>
+          <div id="roster"></div><div id="focusFacts"></div><div id="teamEditor"></div><a href="node-lab.html" target="_blank" rel="noopener" class="lab-link">异构节点显示实验 · 只读样本 ↗</a>
+          <button id="routePicked" class="full">为所选对象编辑巡检草稿</button>
+        </section>
+        <section id="panel-layers" class="panel-content" role="tabpanel" hidden>
+          <div class="section-head"><h3>图层与手势</h3><button id="resetWorkspace">恢复默认布局</button></div>
+          <div id="terrainLegend" class="terrain-legend"><div><strong>地面海拔</strong><span>DEM · m</span></div><div class="height-ramp" aria-hidden="true"></div><div class="height-ticks"><span>518</span><span>600</span><span>680</span><span>760</span><span>840</span><span>920</span></div><p id="terrainReadout">加载高程数据…</p><small>Mapzen / USGS · 高程估计</small></div>
+          <div class="overlay-choices"><label><input type="checkbox" id="showPaths" checked>规划航线</label><label><input type="checkbox" id="showAreas" checked>任务区域</label><label><input type="checkbox" id="showTrails" checked>近期航迹</label><label><input type="checkbox" id="onlyPicked">仅看所选</label><label><input type="checkbox" id="showPlaces" checked>标记地点</label><label><input type="checkbox" id="showStart">初始位置</label></div>
+          <div class="button-row"><button id="managePlaces">管理地点</button><button id="openRoster">筛选对象</button></div><div id="placeList" hidden></div>
+          <details class="map-layers" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5"/></svg>底图与手势</summary><div class="map-layer-options"><label>地图底图<select id="baseMap"><option value="height">海拔分层设色</option><option value="satellite">卫星影像</option></select></label><label class="layer-check"><input id="showContours" type="checkbox" checked>等高线 · 20 m</label><label class="layer-check"><input id="showCoverage" type="checkbox" checked>机群覆盖示意</label><div id="coverageSettings" class="coverage-settings"><label for="coverageRadius">假定水平半径 <output id="coverageRadiusValue">450 m</output></label><input id="coverageRadius" type="range" min="150" max="900" step="25" value="450" aria-describedby="coverageAssumption"><label class="layer-check"><input id="showFootprints" type="checkbox">显示所选成员单机足迹</label><p id="coverageParticipation">等待遥测</p><p id="coverageAssumption">理想圆形足迹并集；空隙与分离区域保留。半径未标定，不含地形遮挡，也不代表当前云台画面范围。</p></div><label class="layer-check"><input id="showDirection" type="checkbox" checked>云台朝向示意</label><label>滚动方式<select id="wheelMode"><option value="auto">自动 · 鼠标缩放 / 触控板平移</option><option value="pan">触控板 · 双指平移</option><option value="zoom">鼠标 · 滚轮缩放</option></select></label><p>触屏：双指捏合缩放、双指滑动平移。触控板捏合或 Ctrl＋滚动缩放。鼠标可拖动平移。</p><p>覆盖随 UE 机位更新。灰色虚线是失联／陈旧成员的末次足迹，不计入当前覆盖。</p></div></details>
         </section>
         <section id="panel-control" class="panel-content" role="tabpanel">
           <div class="section-head"><h3>单机手动操控</h3><span id="flightState" class="quiet-value">等待状态</span></div>
-          <p class="note">只控制 <strong id="manualTarget">当前单机</strong>，不作用于观察范围。按住移动，松开悬停。</p>
+          <p class="note">只控制 <strong id="manualTarget">当前单机</strong>，不作用于观察范围。按住方向移动，松开悬停；地图北向上。</p>
           <button id="armManual" class="primary full" disabled>接管当前单机</button>
           <div class="manual-status" id="manualState" role="status">尚未接管 · 方向按钮已锁定</div>
           <label class="field">手动速度<select id="manualSpeed"><option value="1">1 m/s · 精细</option><option value="3" selected>3 m/s · 标准</option><option value="5">5 m/s · 快速</option></select></label>
@@ -71,12 +80,13 @@
         <section id="panel-camera" class="panel-content" role="tabpanel" hidden>
           <div class="section-head"><h3>上屏观察视角</h3><span id="viewReadback" class="quiet-value">—</span></div>
           <div id="viewModes" class="view-modes"><button data-view="overview" disabled>集群总览</button><button data-view="follow" disabled>单机跟随</button><button data-view="gimbal" disabled>机载云台</button><button data-view="free" disabled>自由观察</button></div>
+          <div class="camera-key-hint"><span id="cameraKeyHint">选「机载云台」后用方向键转动镜头</span><button type="button" id="cameraInputPreferences" aria-haspopup="dialog">按键与速度</button></div>
           <div id="miniFrameHost" class="mini-frame"></div>
           <div class="section-head"><h3>云台设置</h3><span id="gimbalState" class="quiet-value">等待回读</span></div>
           <form id="gimbalForm">
-            <label class="range-row" for="yaw"><span>相对航向 <output id="yawOut">0°</output></span><div><input id="yaw" type="range" min="-180" max="180" value="0" step="1" disabled><input id="yawNumber" aria-label="相对航向角度" type="number" min="-180" max="180" step="1" value="0" disabled></div></label>
-            <label class="range-row" for="pitch"><span>云台俯角 <output id="pitchOut">−35°</output></span><div><input id="pitch" type="range" min="-90" max="20" value="-35" step="1" disabled><input id="pitchNumber" aria-label="云台俯角角度" type="number" min="-90" max="20" step="1" value="-35" disabled></div></label>
-            <label class="range-row" for="fov"><span>水平视场角 <output id="fovOut">70°</output></span><div><input id="fov" type="range" min="20" max="100" value="70" step="1" disabled><input id="fovNumber" aria-label="水平视场角" type="number" min="20" max="100" step="1" value="70" disabled></div></label>
+            <label class="range-row" for="yaw"><span>相对航向 <output id="yawOut">0°</output></span><div><input id="yaw" type="range" min="-180" max="180" value="0" step="0.5" disabled><input id="yawNumber" aria-label="相对航向角度" type="number" min="-180" max="180" step="any" value="0" disabled></div></label>
+            <label class="range-row" for="pitch"><span>云台俯角 <output id="pitchOut">−35°</output></span><div><input id="pitch" type="range" min="-90" max="20" value="-35" step="0.5" disabled><input id="pitchNumber" aria-label="云台俯角角度" type="number" min="-90" max="20" step="any" value="-35" disabled></div></label>
+            <label class="range-row" for="fov"><span>水平视场角 <output id="fovOut">70°</output></span><div><input id="fov" type="range" min="20" max="100" value="70" step="0.5" disabled><input id="fovNumber" aria-label="水平视场角" type="number" min="20" max="100" step="any" value="70" disabled></div></label>
             <p class="note">负俯角向下；FOV 表示视场角。修改后应用，不改变飞机姿态。</p>
             <div class="button-row"><button type="button" id="gimbalReset" disabled>正前复位</button><button type="button" id="gimbalDown" disabled>垂直俯视</button><button type="submit" id="gimbalApply" class="primary" disabled>应用云台</button></div>
           </form>
@@ -93,31 +103,25 @@
         </section>
 
         <section id="panel-alerts" class="panel-content" role="tabpanel" hidden>
-          <div class="section-head"><h3>并发预警</h3><span id="alertSummary">0 事件 / 0 架</span></div>
+          <div id="alertTools"></div><div class="section-head"><h3>并发预警</h3><span id="alertSummary">0 事件 / 0 架</span></div>
           <div class="segmented alert-filters"><button data-alert-filter="all" class="active">全部</button><button data-alert-filter="P1">P0 / P1</button><button data-alert-filter="P2">P2</button><button data-alert-filter="P3">P3</button></div>
-          <p class="note">按飞机聚合，卡片按最高级排序；卡内按级别及处置优先级排序。收悉不代表故障恢复。</p>
-          <div class="review-filters"><select id="alertType" aria-label="异常类别"><option value="">全部类别</option></select><select id="ackState" aria-label="收悉状态"><option value="">全部状态</option><option value="pending">待收悉</option><option value="done">已收悉</option></select></div>
+          <p class="note">按最高等级排序，受影响对象按编号去重。收悉后仍保留故障状态。</p>
           <div id="alertList" class="alert-list"></div>
         </section>
 
         <section id="panel-planning" class="panel-content" role="tabpanel" hidden>
-          <div class="section-head"><h3>航线与区域</h3><span class="warning-text">UE 仿真</span></div><p class="note">先预览并应用，再执行航线。区域只标示范围，不会自动转为飞行航线。</p>
-          <label class="field">作用对象<select id="planScope"><option value="selected">当前观察飞机</option><option value="A">A 任务群</option><option value="B">B 任务群</option><option value="C">C 任务群</option><option value="D">D 任务群</option><option value="all">全部接入成员</option></select></label>
-          <button id="loadShortRoute" class="full" disabled>载入短航线草稿</button><p class="note">当前单机：向东 40 m，再向北 40 m。仅载入草稿，需预览、应用后执行；已有草稿时不覆盖。</p>
+          <div class="section-head"><h3>航线与区域</h3><span class="warning-text">UE 仿真</span></div><p class="note">点地图添加，拖动顶点微调。区域仅标示范围。</p>
+          <label class="field">作用对象<select id="planScope"><option value="selected">当前观察飞机</option><option value="picked">地图所选</option><option value="scope">副屏观察范围</option><option value="fixed" hidden>已应用成员</option><option value="A">A 任务群</option><option value="B">B 任务群</option><option value="C">C 任务群</option><option value="D">D 任务群</option><option value="all">全部接入成员</option></select></label>
+          <details class="quick-sample"><summary>从短航线示例开始</summary><button id="loadShortRoute" class="full" disabled>载入短航线草稿</button><p class="note">当前单机：向东 40 m，再向北 40 m。载入后按设置预览，应用后才能执行；已有草稿时不覆盖。</p></details>
           <div class="segmented full"><button data-draw="none" class="active">选择</button><button data-draw="route">航线</button><button data-draw="area">区域</button></div>
-          <label class="field">航点对地高度 m<input id="planAltitude" type="number" min="5" max="500" value="80" step="5"></label>
+          <label class="field">新增航点高度 m<input id="planAltitude" type="number" min="5" max="500" value="80" step="5"></label>
           <div class="plan-counts"><span><b id="routeCount">0</b> 航点</span><span><b id="areaCount">0</b> 区域顶点</span><span id="planState">未编辑</span></div>
-          <div class="button-row"><button id="undoPlan">撤销上一步</button><button id="clearPlan">清空草稿</button></div><div class="plan-actions"><button id="previewPlan" data-requires-connection disabled>发送草稿预览</button><button id="applyPlan" class="primary" disabled>应用方案</button><button id="cancelPlan" data-requires-connection disabled>撤销草稿</button></div>
+          <div id="spatialEditor"></div><div class="button-row"><button id="undoPlan">撤销</button><button id="clearPlan">清空草稿</button></div><div id="syncBar"><label><input id="autoPreview" type="checkbox" checked>自动同步三维草稿</label><span id="planCheck" role="status"></span></div><div class="plan-actions"><button id="previewPlan" disabled>立即预览</button><button id="applyPlan" class="primary" disabled>应用方案</button><button id="cancelPlan" disabled>取消草稿</button></div>
           <section class="execution-panel"><div class="section-head"><h3>已应用航线执行</h3><span id="executionState">未应用</span></div><p id="executionScope" class="note">等待 UE 已应用方案回读</p><label class="field">航线速度 m/s<input id="executionSpeed" type="number" min="1" max="20" step="1" value="5"></label><progress id="executionProgress" max="100" value="0" aria-label="航线执行进度"></progress><div class="button-row"><button id="startExecution" class="primary" disabled>执行航线</button><button id="pauseExecution" disabled>暂停</button><button id="resumeExecution" disabled>继续</button><button id="stopExecution" disabled>停止</button></div><div id="executionMembers" class="execution-members"></div></section>
-          <details class="point-edit"><summary>精调草稿顶点</summary>
-          <label class="field">选择顶点<select id="pointChoice"></select></label>
-          <div class="field-grid"><label>地图 X（0–1600）<input id="pointX" type="number" min="0" max="1600" step="any" inputmode="decimal"></label>
-          <label>地图 Y（0–1067）<input id="pointY" type="number" min="0" max="1067" step="any" inputmode="decimal"></label></div>
-          <button id="adjustPoint">更新草稿</button><p class="note">以底图左上角为原点，向右、向下为正。修改后需重新预览。</p></details>
-          <div id="planPointList" class="point-list"></div>
+          <div id="planPointList" hidden class="point-list"></div>
         </section>
       </div>
-      <div id="receipt" class="receipt" role="status" aria-live="polite">等待 UE 同步状态。</div>
+      <div id="receipt" class="receipt" role="status" aria-live="polite">等待连接本地 UE 仿真。</div>
     </aside>
   </main>
 
@@ -127,15 +131,80 @@
     <footer class="observer-footer"><span id="mediaSummary">尚未收到帧</span><span id="gestureHint">网页辅助监看 · 主副屏优先使用 UE 原生实时窗口</span><span id="upperSelection">观察对象 —</span></footer>
   </main>
   <footer class="app-footer"><span id="serviceStatus">正在连接本机 UE 服务</span><span>上屏三维观察 · 下屏二维操控</span><a href="guide.html" target="_blank" rel="noopener">使用指南 ↗</a><span>仿真数据 · 非实飞</span></footer>
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="mapDialog" aria-labelledby="mapDialogTitle"><div class="modal-title"><h2 id="mapDialogTitle"></h2><button id="closeMapDialog" aria-label="关闭窗口">×</button></div><div id="mapDialogBody"></div></dialog><div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="inputPreferences" aria-labelledby="prefTitle">
+    <div class="pref-top">
+      <h2 id="prefTitle">操作设置</h2>
+      <div class="pref-tabs">
+        <button type="button" aria-pressed="true" aria-controls="prefTuning">按键与速度</button>
+        <button type="button" aria-pressed="false" aria-controls="prefGuide">新手指引</button>
+      </div>
+      <button id="prefClose" type="button" aria-label="关闭操作设置" title="取消修改并关闭 · Esc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="pref-scroll">
+      <fieldset id="prefTuning">
+        <div class="pref-binding">
+          <div><h3>云台视角下的 <kbd>W A S D</kbd></h3><p id="bindingHint"></p></div>
+          <div class="pref-choice">
+            <label><input name="prefBinding" type="radio" value="vehicle">移动机身</label>
+            <label><input name="prefBinding" type="radio" value="camera">转动镜头</label>
+          </div>
+        </div>
+        <div class="pref-columns">
+          <section>
+            <h3>转动镜头 <span>机载云台</span></h3>
+            <div id="prefTurn"></div>
+            <h3>缩放画面 <span>视场角</span></h3>
+            <div id="prefZoom"></div>
+          </section>
+          <section>
+            <h3>移动机身 <span>UE 副屏</span></h3>
+            <div id="prefMove"></div>
+            <div class="pref-tip">
+              <h3>快速上手</h3>
+              <p>选择「机载云台」，点按方向键微调，按住连续转动。<br><kbd>+</kbd> 放大，<kbd>−</kbd> 缩小。</p>
+              <p>在 UE 副屏按 <kbd>F1</kbd> 也能调速。<br>网页方向按钮的速度在「操控」页单独调节。</p>
+            </div>
+          </section>
+        </div>
+      </fieldset>
+      <section id="prefGuide" hidden>
+        <h3>第一次试转镜头</h3>
+        <ol>
+          <li>在主屏选一架在线的飞机，打开「云台」，选择「机载云台」，保持单路画面。</li>
+          <li>关闭设置，在网页云台页、辅助单画面或 UE 副屏按键。若光标在输入框或滑杆上，先点空白处。</li>
+          <li>点一下 <kbd>→</kbd> 查看相对航向变化，再长按 <kbd>↑</kbd> 抬高镜头。松开后停止转动。</li>
+        </ol>
+        <dl>
+          <div><dt>转动镜头</dt><dd><kbd>← →</kbd> 左右转，<kbd>↑ ↓</kbd> 抬头或下俯。UE 和辅助画面也可以拖拽。</dd></div>
+          <div><dt>改变视野</dt><dd>点按 <kbd>+</kbd> 放大或 <kbd>−</kbd> 缩小，长按连续变焦。也可在 UE 或辅助画面滚动滚轮。</dd></div>
+          <div><dt>调整 WASD</dt><dd>在「按键与速度」选「转动镜头」后保存。云台下 W 抬头、S 下俯、A 左转、D 右转。</dd></div>
+          <div><dt>UE 机身移动</dt><dd>默认 W 北、S 南、A 西、D 东，方向不跟随镜头。<kbd>Q</kbd> 降、<kbd>E</kbd> 升，松手悬停，空格停止。</dd></div>
+          <div><dt>主屏地图</dt><dd>双指平移或捏合缩放。按 <kbd>?</kbd> 查看地图快捷键，按 <kbd>6</kbd> 打开云台页。</dd></div>
+          <div><dt>画面不动</dt><dd>退出四路，核对画面是否冻结、飞机是否在线。浏览器输入框有焦点时可使用原有编辑按键。</dd></div>
+        </dl>
+      </section>
+      <p class="pref-warning">手动移动或调整云台可能中断关联任务。初次练习请选择待命飞机。</p>
+    </div>
+    <div class="pref-foot">
+      <button type="button" id="prefDefaults" class="quiet">恢复默认</button>
+      <span role="status" id="prefStatus"></span>
+      <button type="button" id="prefReload" hidden>读取新值</button>
+      <button type="button" id="prefSave" class="primary" disabled>保存设置</button>
+    </div>
+  </dialog>
   <script src="core.js"></script>
   <script src="input-control.js"></script>
   <script src="map-interaction.js"></script>
   <script src="coverage-geometry.js"></script>
   <script src="coverage-model.js"></script>
-  <script src="review-model.js"></script>
-  <script src="review.js"></script>
   <script src="mission-control.js"></script>
+  <script src="alert-desk.js"></script>
+  <script src="map-workspace.js"></script>
+  <script src="hierarchy.js"></script>
+  <script src="spatial-editor.js"></script>
+  <script src="plan-sync.js"></script>
+  <script src="input-preferences.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

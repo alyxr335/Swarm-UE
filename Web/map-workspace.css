@@ -1,0 +1,157 @@
+/* Compact operator screen. The layout reserves space for tools outside the map. */
+#lowerScreen{--side:clamp(372px,29vw,482px);grid-template-columns:minmax(0,1fr) clamp(336px,var(--side),53vw)}
+#lowerScreen.is-folded{grid-template-columns:minmax(0,1fr) 0}
+#lowerScreen.is-folded .inspector{display:none}
+#lowerScreen .map-pane{container-type:inline-size;--tools:54px;--header:54px;--foot:36px;isolation:isolate;background:#182f3c}
+#lowerScreen #map{position:absolute;left:var(--tools);top:var(--header);height:calc(100% - var(--header) - var(--foot));width:calc(100% - var(--tools));background:#1f3947;outline-offset:-2px}
+#lowerScreen #map.box-mode{cursor:crosshair}
+#trailsLayer,#referenceLayer,#directionLayer{pointer-events:none}
+.tool-strip,.map-context,.map-rail,#lowerScreen .map-bottom{position:absolute;display:flex;z-index:5;color:var(--text);background:#142a36}
+.tool-strip{inset:0 auto var(--foot) 0;width:var(--tools);padding:6px 4px;gap:4px;flex-direction:column;border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:thin}
+.tool-strip button{flex:none;padding:5px 0;display:grid;justify-items:center;gap:3px;min-height:44px;font-size:11px;line-height:1.2;background:transparent;border-color:transparent;color:#bad0dc}
+.tool-strip button:hover,.tool-strip button[aria-pressed=true]{background:#234957;border-color:#38727a;color:var(--mint)}
+.tool-strip button svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#mapHelp{margin-top:auto}
+.map-context{inset:0 0 auto var(--tools);height:var(--header);align-items:center;gap:14px;padding:0 12px;border-bottom:1px solid var(--line);justify-content:space-between;white-space:nowrap}
+.map-context .map-heading{display:flex;align-items:center;gap:8px;position:static;inset:auto;padding:0;margin:0;border:none;background:none;box-shadow:none;flex:1;min-width:0;backdrop-filter:none;max-width:none;width:auto;pointer-events:auto}
+.map-context .map-heading h1{font-size:16px;margin:0 5px 0 0;letter-spacing:.02em}
+.map-context .map-heading p{margin:0 auto 0 0;font-size:12px;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--muted)}
+.map-context .core-actions{position:static;display:flex;gap:6px;padding:0;background:none;border:0;margin:0}
+.map-context button,#mapLevels button,.map-context .observe-all{position:static;font-size:13px;min-height:34px;height:34px;min-width:0;width:auto;margin:0;padding:0 11px;background:#203e4c;color:#daebf1;border:1px solid #3a5b69}
+.map-context button:hover,#mapLevels button:hover{background:#2c5666}
+#mapLevels{display:flex;gap:0;padding:2px;background:#0d222e;border:1px solid var(--line);border-radius:6px}
+#mapLevels button{background:none;border-color:transparent;color:var(--muted);min-height:30px;height:30px}
+#mapLevels button.active{color:#9aebd8;background:#205056;border-color:#327078}
+#lowerScreen .map-rail{left:auto;top:auto;right:10px;bottom:107px;gap:3px;padding:4px;background:#0d2430d9;border:1px solid #5372818c;border-radius:7px;backdrop-filter:blur(7px)}
+#lowerScreen .map-rail button{width:35px;height:36px;min-height:34px;background:none;color:#e4f1f5;border-color:transparent;font-size:21px}
+#lowerScreen .map-rail button:hover{background:#285465}
+#lowerScreen .map-rail #foldInspector{border-bottom:1px solid #476877;border-radius:0;font-size:25px}
+#lowerScreen .map-bottom{inset:auto 0 0 0;flex-wrap:nowrap;white-space:nowrap;border-radius:0;border-width:1px 0 0;padding:2px 10px;justify-content:start;gap:12px;font-size:12px;color:#b6cdd8;height:var(--foot)}
+#lowerScreen .map-bottom button{padding:0 8px;min-height:27px;font-size:12px;color:var(--blue);background:#203e4c}
+#lowerScreen .map-legend{gap:10px;font-size:12px}
+#mapZoom{font-weight:600;color:var(--mint);margin-left:auto}
+#mapScale,#coverageReadout,#surfaceHeight{overflow:hidden;text-overflow:ellipsis}
+#lowerScreen #drawHint{z-index:4;top:calc(var(--header) + 9px);left:calc(var(--tools) + 10px);right:auto;bottom:auto;transform:none;max-width:calc(100% - 125px);width:max-content;padding:7px 10px;pointer-events:none;background:#102935dc;color:#f5dd9e;border-radius:4px;border:1px solid #ac936966;font-size:12px}
+#lowerScreen #selectionBox{position:absolute;pointer-events:none;background:#6ae4d01c;border:1px solid #79e5cd;z-index:3;outline:1px solid #0e2d3a80}
+#contextMenu{display:grid;position:absolute;z-index:12;min-width:165px;background:#102b38f5;border:1px solid #4a6e7b;border-radius:6px;box-shadow:0 8px 22px #00182055;padding:4px}
+#contextMenu button{font-size:14px;min-height:36px;text-align:left;background:transparent;border:0}
+#contextMenu button:hover{background:#254d59}
+#lowerScreen .inspector{position:relative;min-width:0;container-type:inline-size}
+#divider{position:absolute;inset:0 auto 0 -5px;width:10px;z-index:12;cursor:ew-resize;touch-action:none}
+#divider:after{content:"";position:absolute;top:46%;height:46px;width:3px;background:#638391;left:3px;border-radius:6px}
+#divider:hover:after,#divider:focus:after{background:var(--mint)}
+#lowerScreen:is([data-active-panel=fleet],[data-active-panel=layers],[data-active-panel=planning],[data-active-panel=alerts]) :is(.object-heading,.telemetry-strip){display:none}
+#lowerScreen .panel-tabs{padding:0 8px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.3fr 1fr;gap:0;flex:none;background:#132934}
+#lowerScreen .panel-tabs button{padding:0;min-height:53px;font-size:14px;white-space:nowrap;min-width:0}
+#lowerScreen .panel-content{padding:16px}
+#lowerScreen .panel-content h3{font-size:16px}
+#lowerScreen .panel-content .section-head{margin:0 0 10px}
+#lowerScreen .panel-content .note{font-size:13px;line-height:1.55;margin:7px 0}
+#lowerScreen .panel-content :is(input,select):not([type=checkbox],[type=range]),#mapDialog input:not([type=range]){font-size:14px;min-height:36px;padding:6px 8px;min-width:0}
+#lowerScreen :is(#panel-fleet,#panel-layers,#panel-planning) button,#mapDialog button{font-size:13px;padding:5px 9px;min-height:34px}
+#lowerScreen #panel-layers .map-layers,#lowerScreen #panel-layers .terrain-legend{display:block;position:static;visibility:visible;width:100%;margin:10px 0;pointer-events:auto;max-height:none}
+#lowerScreen .map-layer-options{max-height:none}
+#lowerScreen .layer-check,.overlay-choices label,#syncBar label{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.4}
+.overlay-choices,.matrix-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.overlay-choices label{min-height:34px}
+:is(.overlay-choices,#syncBar) input[type=checkbox]{width:17px;height:17px;accent-color:var(--mint);margin:0;flex-shrink:0}
+#lowerScreen #panel-fleet :is(.segmented,.button-row),#mapDialog .button-row{display:flex;gap:6px}
+#panel-fleet :is(.segmented,.button-row) button,#mapDialog .button-row button{flex:auto}
+#pickInfo{font-size:13px;color:var(--blue);margin:12px 0 7px;font-variant-numeric:tabular-nums}
+.mini-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0 4px}
+#lowerScreen .mini-tabs button{flex:auto;border-radius:0;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent}
+#lowerScreen .mini-tabs button.active{color:var(--mint);border-color:var(--mint)}
+.node-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:6px;min-height:34px}
+#lowerScreen .link-button,#mapDialog .link-button{background:none;color:#b8deeb;border:0;padding:3px 0;font-weight:600}
+#lowerScreen .link-button:hover,#mapDialog .link-button:hover{color:var(--mint)}
+.node-block{margin:5px 0 9px}
+.node-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#lowerScreen #panel-fleet .node-cell,#mapDialog .node-cell{position:relative;min-height:33px;min-width:0;padding:3px 0;border:1px solid #355a67;color:#c6e7e6;background:#1d404b;border-radius:4px;font-variant-numeric:tabular-nums}
+#lowerScreen #panel-fleet .node-cell.warning,#mapDialog .node-cell.warning{color:#ffde8d;border-color:#847141;background:#463d29}
+#lowerScreen #panel-fleet .node-cell.danger,#mapDialog .node-cell.danger{color:#ffbccb;border-color:#975768;background:#52313f}
+.node-cell.danger:before,.node-cell.warning:before{content:"";position:absolute;right:2px;top:2px;background:currentColor;width:5px;height:5px;transform:rotate(45deg)}
+.node-cell.warning:before{clip-path:polygon(50% 0,100% 100%,0 100%);transform:none}
+#lowerScreen #panel-fleet .node-cell[aria-pressed=true],#mapDialog .node-cell[aria-pressed=true],#mapDialog .detail-target{outline:1.5px solid var(--mint);outline-offset:-1px;box-shadow:inset 0 -3px 0 #8ad8c54d}
+.quiet-value{color:var(--muted)}
+.warning-text{color:var(--amber)}
+.danger-text{color:var(--danger)}
+.normal-text{color:var(--mint)}
+.node-tree,.event-record,.local-teams,#focusFacts{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+#focusFacts:empty{display:none}
+.node-tree summary,.event-record summary{cursor:pointer}
+.readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:10px 0}
+.readings div{display:flex;gap:6px;justify-content:space-between;align-items:baseline;font-size:13px}
+.readings dt{color:var(--muted);font-size:12px}
+.readings dd{margin:0;font-variant-numeric:tabular-nums}
+.local-teams>strong{margin-right:14px}
+.lab-link{display:block;font-size:13px;color:var(--blue);margin:14px 0}
+#mapDialog{width:min(760px,94vw);max-width:96vw;max-height:88vh;color:var(--text);background:#152f3b;border:1px solid #537482;border-radius:9px;padding:0;box-shadow:0 14px 48px #01131f80;overflow:hidden}
+#mapDialog::backdrop{background:#0616216e}
+#mapDialog .modal-title{display:flex;justify-content:space-between;align-items:center;padding:9px 15px;cursor:move;touch-action:none;border-bottom:1px solid var(--line);background:#102631}
+#mapDialogTitle{font-size:16px;margin:0}
+#mapDialogBody{padding:14px 20px 20px;max-height:calc(88vh - 58px);overflow:auto;font-size:14px}
+#mapDialogBody .node-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+#mapDialogBody .matrix-pop{padding:10px 15px;border:1px solid #3a7d80;border-radius:6px;position:relative;background:#1e414b;margin:12px 0}
+.matrix-pop::before{position:absolute;content:"";top:-7px;left:calc(var(--arrow,50%) - 6px);width:12px;height:12px;border:1px solid #3a7d80;border-width:1px 0 0 1px;background:#1e414b;transform:rotate(45deg)}
+#mapDialogBody .matrix-pop .readings{grid-template-columns:repeat(3,minmax(0,1fr))}
+#mapDialogBody .history-table{width:100%;text-align:left;border-collapse:collapse}
+#mapDialogBody :is(td,th){padding:9px;border-bottom:1px solid var(--line)}
+#mapDialog[data-mode=dial]{width:min(480px,92vw)}
+.dial-ring{position:relative;width:min(100%,50vh);min-width:245px;aspect-ratio:1;margin:10px auto;background:radial-gradient(circle,transparent 50%,#39636c 50% 50.4%,transparent 51%),radial-gradient(circle,#20444f 0%,#142f3a 67%);border-radius:50%;border:1px solid #375967}
+.dial-ring>div{position:absolute;display:grid;justify-items:center;gap:4px;transform:translate(-50%,-50%)}
+.dial-middle{left:50%;top:50%}
+.dial-middle b{font-size:18px;color:var(--mint)}
+.dial-middle small{color:var(--muted)}
+#mapDialog .dial-part button{min-width:58px}
+#mapDialog .dial-part button.chosen{background:#8ad8c5;color:#102732}
+#mapDialog .dial-part .dial-count{color:var(--blue);font-size:12px;min-height:28px}
+.hotkeys{display:grid;grid-template-columns:1fr 2fr;gap:0;font-size:14px;margin:0 0 14px}
+.hotkeys>*{margin:0;padding:9px 0;border-bottom:1px solid var(--line)}
+.hotkeys dt{color:var(--mint)}
+.preference{display:flex;gap:12px;align-items:center;margin:10px 0}
+.preference input{flex:auto;min-width:0;accent-color:var(--mint)}
+#panel-planning:not([hidden]){display:flex;flex-direction:column}
+#panel-planning > *{flex:none}
+#panel-planning > .field{display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:13px}
+#panel-planning > .field :is(select,input){width:58%}
+#panel-planning .plan-counts{padding:6px 0;margin:2px 0;font-size:13px}
+#panel-planning .quick-sample{order:3;margin:10px 0;font-size:13px;color:var(--blue)}
+#panel-planning :is(#spatialEditor,.execution-panel,#planPointList),#panel-planning>.button-row{order:2}
+#panel-planning .plan-actions{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#panel-planning .plan-actions button{flex:1;white-space:nowrap}
+#syncBar{font-size:12px;line-height:1.5;display:grid;gap:6px;margin:7px 0 3px}
+#planCheck{color:#c4dbe6}
+#planCheck[data-state=error]{color:var(--danger)}
+#lowerScreen button,#mapDialog button{transition:background-color .14s,color .14s,border-color .14s,box-shadow .14s}
+@media(prefers-reduced-motion:no-preference){
+ #lowerScreen .panel-content:not([hidden]),#mapDialog[open],#contextMenu:not([hidden]){animation:pane-in .16s ease-out both}
+ @keyframes pane-in{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){#lowerScreen button,#mapDialog button{transition:none}}
+@container(max-width:1030px){#mapSummary,#mapScale{display:none}.map-context .map-heading h1{margin-right:auto}}
+@container(max-width:820px){#coverageReadout,.map-context .map-heading h1{display:none}.map-context{gap:4px;padding:0 6px}.map-context button,#mapLevels button,.map-context .observe-all{padding:0 6px;font-size:12px}}
+@container(max-width:605px){.map-context .map-heading #observeAll,#surfaceHeight{display:none}#lowerScreen .map-legend{font-size:11px;gap:6px}#lowerScreen .map-bottom{gap:6px;padding:2px 5px}}
+@container(max-width:465px){.map-context .map-heading,#lowerScreen .map-legend{display:none}#mapLevels{flex:1}#mapLevels button{flex:1}}
+@container(max-width:370px){.node-grid{grid-template-columns:repeat(6,minmax(0,1fr))}#lowerScreen .panel-content{padding:11px}#lowerScreen .panel-tabs button{font-size:13px}}
+@media(max-width:800px){#lowerScreen .map-pane{height:max(480px,68svh)}#divider,#foldInspector{display:none}#lowerScreen .inspector{min-height:0}#mapDialogBody .node-grid{grid-template-columns:repeat(6,minmax(0,1fr))}#mapDialogBody .matrix-pop .readings{grid-template-columns:1fr 1fr}}
+#lowerScreen [hidden]{display:none!important}
+
+/* Keep old tablet breakpoints from pushing the level switch over the map. */
+#lowerScreen .map-context{flex-direction:row;flex-wrap:nowrap}
+#lowerScreen #mapLevels{flex-wrap:nowrap;max-width:none}
+#levelFacts{margin:3px 0 12px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+.level-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#levelSubject{color:#deeff6;font-size:14px}
+#levelHealth{color:var(--blue)}
+#levelDetail{color:#b8cfda;font-size:12px}
+.level-gauge{background:#2a4a54;height:4px;display:flex;border-radius:2px;overflow:hidden;margin:7px 0}
+.level-gauge i{background:#69c6b6}
+.level-gauge i:nth-child(2){background:var(--amber)}
+.level-gauge i:nth-child(3){background:var(--danger)}
+#mapDialog .preference input[type=checkbox]{accent-color:var(--mint);min-height:18px;flex:none;width:18px;height:18px}
+#mapDialog .preference input[type=range]{accent-color:var(--mint)}
+#planCheck.warning-text{color:var(--amber)}
+@media(max-height:710px){#lowerScreen .map-rail{bottom:81px}#lowerScreen .map-rail button{height:32px;min-height:32px}.tool-strip{gap:1px}#lowerScreen .panel-tabs button{min-height:44px}}
+@container(max-width:525px){#lowerScreen .map-context #mapLevels button{font-size:12px;padding:0 4px}}
+@container(max-width:465px){#lowerScreen .map-context .map-heading{display:flex}#lowerScreen .map-context .core-actions{gap:3px}#lowerScreen .map-context .core-actions button{padding:0 4px;font-size:11px}#lowerScreen .map-context #mapLevels{flex:auto}#lowerScreen .map-context #mapLevels button{font-size:11px;padding:0 3px}}
+@container(max-width:385px){#lowerScreen .map-context .map-heading{display:none}}

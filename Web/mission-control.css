@@ -3,3 +3,191 @@
 @media(max-width:650px){.mc-group-layout,.mc-mission-layout{grid-template-columns:1fr}.mc-group-layout aside,.mc-mission-layout>section:last-child{padding-left:0;border-left:0}.mc-metrics{grid-template-columns:1fr 1fr;gap:14px}.mc-aircraft{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .mc-message.danger-text,.mc-graph-node b.danger-text{color:var(--danger)}.mc-graph-node b.normal-text{color:var(--mint)}.mc-page .note.warning-text{color:var(--amber)}.mc-aircraft label:has(input:disabled),.mc-aircraft input:disabled{cursor:default}
 .mission-workspace button.primary{background:#8ad8c5;border-color:#8ad8c5;color:#103a34;font-weight:650}.mission-workspace button.primary:hover:not(:disabled){background:#ace8d6;border-color:#c5f3e6;color:#103a34}.mission-workspace button.primary:active:not(:disabled){background:#6cc5ad;border-color:#8ad8c5;color:#103a34}.mission-workspace button.primary:disabled{background:#355b58;border-color:#527973;color:#c0d6d0;opacity:1}
+/* Mission DAG and browser-local template versions. */
+.mc-library {
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+  background: #122935;
+}
+.mc-library summary {
+  padding: 11px 12px;
+  color: var(--mint);
+  font-size: 14px;
+  cursor: pointer;
+}
+.mc-library summary span, .mc-library summary small {
+  padding-left: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.mc-library-body {padding: 0 12px 12px}
+.mc-library-fields {display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-block: 9px}
+.mc-library-fields label {flex: 1 1 152px; min-width: 0; color: var(--muted); font-size: 12px}
+.mc-library-fields :is(input,select,button) {min-height: 38px; font-size: 13px}
+.mc-library-fields :is(input,select) {margin-top: 4px; color:var(--text)}
+#mcTemplateDiff {overflow-wrap:anywhere; margin-bottom:0}
+.mc-graph-toolbar {gap: 6px}
+.mc-graph-toolbar h3{margin-right:0}
+#mcGraphTotal {margin-right:auto}
+#mcZoomReset {min-width:60px; font-variant-numeric:tabular-nums}
+.mc-warning {margin-top: 10px; font-size:13px; color: var(--amber); overflow-wrap:anywhere}
+.mc-graph {
+  display:block;
+  max-height: 282px;
+  min-height: 92px;
+  margin-top: 10px;
+  padding: 0;
+  background-color:#0f2531;
+  background-image: radial-gradient(#42606e80 .85px, transparent .95px);
+  background-size: 18px 18px;
+  overscroll-behavior: contain;
+  scrollbar-color:#416575 #102531;
+}
+.mc-graph > p {padding:22px}
+.mc-chart-frame {position:relative; overflow:clip; margin:auto}
+.mc-chart-stage {position:relative; transform-origin:0 0}
+.mc-chart-stage svg {position:absolute; inset:0; pointer-events:none}
+.mc-chart-stage g {fill:none; stroke:#74919f; stroke-width:1.75; stroke-linejoin: round}
+.mc-chart-stage g.near {stroke:var(--blue);stroke-width:2}
+.mc-chart-stage g[data-state=completed] {stroke:var(--mint)}
+.mc-chart-stage g:is([data-state=failed],[data-state=blocked]) {stroke:var(--danger)}
+.mc-chart-stage g:is([data-state=running],[data-state=executing]) {stroke:var(--amber);stroke-width:2.4}
+.mc-chart-stage g:is([data-state=running],[data-state=executing]) path:first-child {
+  stroke-dasharray:6 5; animation: mc-direction 650ms linear infinite;
+}
+@keyframes mc-direction {to{stroke-dashoffset:-11}}
+.mc-graph .mc-graph-node {
+  position:absolute; text-align:left; justify-content:center; align-items:stretch;
+  width:186px; height:86px; min-width:0; padding:10px 12px; gap:2px;
+  border:1px solid #557381; border-left:3px solid var(--text);
+  background:#1c3744; color:var(--text);
+  font-variant-numeric:tabular-nums;
+  transition:background .14s ease-out, box-shadow .15s ease-out, border-color .15s ease-out;
+}
+.mc-graph-node:is([data-state=running],[data-state=executing]) {--mc-state:var(--amber)}
+.mc-graph-node[data-state=completed] {--mc-state:var(--mint)}
+.mc-graph-node:is([data-state=failed],[data-state=blocked]) {--mc-state:var(--danger)}
+.mc-graph .mc-graph-node[data-state] {border-left-color:var(--mc-state,var(--text))}
+.mc-graph .mc-graph-node b {color:var(--mc-state,var(--text))}
+.mc-graph .mc-graph-node[aria-pressed=true]{box-shadow:0 0 0 2px #0f2531,0 0 0 4px var(--mint);background:#214651}
+.mc-graph .mc-graph-node:hover:not(:disabled){background:#2b5060}
+.mc-graph-node span {color:#b5c9d2}
+.mc-graph-node > * {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mc-graph-legend {display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:var(--text);font-size:12px;padding-top:8px}
+.mc-graph-legend span:nth-child(2){color:var(--amber)}
+.mc-graph-legend span:nth-child(3){color:var(--mint)}
+.mc-graph-legend span:nth-child(4){color:var(--danger)}
+.mc-graph-legend span:last-child {margin-left:auto;color:var(--muted)}
+.graph-expanded .mc-graph{max-height:60dvh; min-height:36dvh}
+.graph-expanded .mc-mission-layout {display:none}
+.graph-expanded .mc-actions {margin-top:16px}
+.mc-node-members {font-variant-numeric:tabular-nums; max-height:55px; overflow:auto; overflow-wrap:anywhere}
+.mc-mission-layout>section {min-width:0}
+.mc-mission-layout .field-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.mc-mission-layout .field-grid label {min-width:0}
+.mc-mission-layout .field-grid select {text-overflow:ellipsis}
+.mc-chart-stage button {touch-action:manipulation}
+@media (prefers-reduced-motion: reduce) {
+  .mc-chart-stage g path:first-child {animation:none !important}
+  .mc-graph .mc-graph-node {transition:none}
+}
+@media(max-height:800px) {
+  .mc-header {padding-block:8px}.mc-header .section-kicker{display:none}
+  .mc-header h2{margin:0;font-size:18px}.mc-page{padding-block:12px}
+  .mc-graph{max-height:215px}.mc-mission-layout{margin-block:14px}
+  .mc-library {margin-block:8px}.mc-library summary{padding-block:8px}
+}
+@media(max-width:650px){
+  .mc-graph-legend span:last-child{margin-left:0}
+  #mcGraphTotal {width:calc(100% - 90px)}
+  .mc-library-fields button{padding-inline:10px}
+  .mc-library summary small{display:block;padding-left:18px}
+  .mc-graph-toolbar button{padding-inline:8px}
+  .mc-graph-toolbar {gap:6px}
+  .mc-mission-layout .field-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Keep both workspaces in the same frame. The timeline, properties and
+   physical membership matrix remain distinct surfaces at either scale. */
+.mission-workspace {
+  background:var(--panel);
+  border-color:#446071;
+  font-variant-numeric:tabular-nums;
+  scrollbar-color:#527385 var(--bg);
+  scroll-padding-block:92px 64px;
+}
+.mission-workspace .mc-header, .mission-workspace .mc-message {background:var(--bg)}
+.mission-workspace .mc-header>button {background:transparent;border-color:transparent;color:var(--muted)}
+.mission-workspace .mc-header>button:hover {color:var(--text);background:var(--raised)}
+.mission-workspace button.primary {background:var(--mint);border-color:var(--mint);color:#092f32}
+.mission-workspace .mc-metrics {align-items:center;gap:10px;padding-block:0 14px;margin-bottom:16px}
+.mc-metrics>div {flex-wrap:wrap;align-items:center;gap:2px 12px}
+.mc-metrics>div:not(:first-child) {padding-left:18px;border-inline-start:1px solid var(--line)}
+.mc-metrics b {font-weight:600}
+#mcOnline {color:var(--mint)}
+#mcGroupPhase, #mcNodeId {color:var(--blue)}
+.mc-group-head strong {font-size:14px}
+.mc-group-layout>section, .mc-group-layout>aside {min-width:0}
+.mc-group-layout>section>.note {margin-block:8px}
+.mc-aircraft label {
+  font-size:14px;font-weight:600;
+  gap:5px;line-height:1.2;
+  color:var(--text);background:#1a4149;border-color:#33606a;
+}
+.mc-aircraft small {font-size:12px;color:var(--mint)}
+.mc-aircraft :is(.warn,.lost) small {color:inherit}
+/* Status symbols report health even when a cell is deselected. */
+.mc-aircraft label:has(input:not(:checked)) {
+  opacity:1;border-style:dashed;background:var(--bg);
+}
+.mc-aircraft label:has(input:not(:checked)):not(.warn,.lost) {color:var(--muted)}
+.mc-aircraft label:has(input:enabled):hover {border-color:currentColor}
+.mc-aircraft label:has(input:focus-visible) {z-index:1}
+.mc-result-scroll th {background:var(--raised)}
+.mc-result-scroll tbody tr:hover {background:#193445}
+
+/* At the 1280 x 800 console, each task group spans a row of its own.
+   Putting the count beside the two lines of IDs preserves 44px touch cells. */
+@media (min-width:1060px) {
+  .mc-group {
+    display:grid;grid-template-columns:92px minmax(0,1fr);
+    align-items:center;gap:12px;padding-block:8px;
+  }
+  .mc-group-head {flex-direction:column;align-items:flex-start;gap:6px;margin:0}
+  .mc-aircraft label {min-height:44px}
+}
+@media (max-width:650px) {
+  .mc-metrics>div:nth-child(odd) {border:0;padding-left:0}
+  .mc-aircraft label {font-size:12px;gap:2px}
+  .mc-aircraft small {font-size:10px}
+  .mc-inline>select {max-width:100%}
+}
+
+/* A single selection outline connects the list and graph. State stays
+   encoded in the icon/text, independently of the selection. */
+.mc-library {background:#0e212e}
+.mc-library summary:hover {background:var(--raised)}
+.mc-graph {background-color:var(--bg);background-image:radial-gradient(#324e60 .8px,transparent 1px)}
+.mc-graph .mc-graph-node {
+  background:#192f40;border-color:#4e6b7b;
+  border-width:1px;border-radius:6px;
+}
+.mc-graph .mc-graph-node[data-state] {border-inline-start-color:var(--mc-state,#4e6b7b)}
+.mc-graph .mc-graph-node strong, .mc-nodes strong {font-size:14px;font-weight:600}
+.mc-graph .mc-graph-node b {color:var(--mc-state,var(--muted))}
+.mc-graph .mc-graph-node[aria-pressed=true], .mc-nodes button.active {
+  background:#163c45;border-color:var(--mint);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--mint);
+}
+.mc-nodes button:not(.active) {background:#10222f;border-color:var(--line)}
+.mc-nodes button:not(.active):hover {background:var(--raised);border-color:var(--blue)}
+.mc-nodes small {font-size:12px}
+.mc-graph-legend span:first-child {color:var(--muted)}
+.mc-page .mc-node-members {
+  max-height:none;overflow:visible;line-height:1.65;
+  padding:7px 10px;background:#0e212e;border-radius:4px;
+  word-spacing:1px;
+}
+.mc-dependencies label:has(input:checked) {background:#163c45;border-color:var(--mint);color:var(--text)}
+.mc-result-scroll, .mc-nodes {scrollbar-color:#527385 var(--bg)}
+#mcRemoveNode:hover:not(:disabled) {color:var(--danger);border-color:var(--danger);background:#402b3c}

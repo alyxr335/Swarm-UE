@@ -1,0 +1,97 @@
+#openInputPreferences {display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#openInputPreferences svg,#prefClose svg {stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round}
+#openInputPreferences svg {color:var(--mint)}
+.camera-key-hint {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;color:var(--muted);font-size:13px}
+.camera-key-hint button {flex:none;padding:3px 5px;min-height:36px;border-color:transparent;background:transparent;color:var(--mint)}
+#inputPreferences {
+  padding:0;margin:auto;box-sizing:border-box;width:min(864px,96vw);
+  max-width:96vw;max-height:94vh;max-height:94dvh;overflow:hidden;
+  color:var(--text);background:var(--panel);border:1px solid #426070;
+  border-radius:10px;box-shadow:0 22px 70px #0006;
+  font-size:14px;line-height:1.55;
+}
+#inputPreferences[open] {display:flex;flex-direction:column}
+#inputPreferences::backdrop {background:#010d19a6;backdrop-filter:blur(3px)}
+#inputPreferences :is(h2,h3,p,fieldset,dl,ol) {margin:0}
+#inputPreferences [hidden] {display:none!important}
+#inputPreferences button {font-size:14px;min-height:40px;padding:7px 14px;white-space:nowrap}
+.pref-top,.pref-foot {flex:none;display:flex;align-items:center;gap:14px;background:var(--rail);padding:12px 20px}
+.pref-top {border-bottom:1px solid var(--line)}
+.pref-top h2 {font-size:19px;letter-spacing:.025em}
+.pref-tabs,.pref-choice {display:flex;align-items:center}
+#inputPreferences .pref-tabs button {color:var(--muted);border-color:transparent;background:none}
+#inputPreferences .pref-tabs button:hover {color:var(--text)}
+#inputPreferences .pref-tabs button[aria-pressed=true] {background:var(--selected);color:var(--mint)}
+#inputPreferences #prefClose {margin-left:auto;display:grid;place-items:center;padding:0;width:40px;background:transparent;border-color:transparent}
+#inputPreferences #prefClose:hover {background:var(--raised)}
+.pref-scroll {min-height:0;padding:16px 24px;overflow:auto;scrollbar-width:thin;scrollbar-color:#476274 transparent;overscroll-behavior:contain}
+#prefTuning {min-inline-size:0;padding:0;border:none}
+#prefTuning:disabled {opacity:.68}
+.pref-binding {display:flex;gap:12px;align-items:center;justify-content:space-between;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.pref-binding p {font-size:13px;color:var(--muted);padding-top:5px}
+#inputPreferences h3 {font-size:15px;font-weight:650}
+#inputPreferences kbd {display:inline-block;min-width:23px;padding:0 5px;border:1px solid #466371;background:var(--well);color:var(--text);border-radius:4px;text-align:center;font:600 13px/1.5 "Segoe UI",sans-serif}
+.pref-choice {flex:none;gap:5px;background:var(--well);border-radius:6px;padding:4px}
+.pref-choice label {display:flex;align-items:center;gap:6px;min-height:40px;border-radius:4px;padding:0 10px;cursor:pointer;color:var(--muted)}
+.pref-choice label:has(:checked) {background:var(--selected);color:var(--mint)}
+.pref-choice input {margin:0;padding:0;width:15px;height:15px;min-height:0}
+.pref-columns {display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
+.pref-columns section:first-child {padding-right:22px;border-right:1px solid var(--line)}
+.pref-columns section+section {padding-left:22px}
+.pref-columns h3 {display:flex;align-items:baseline;justify-content:space-between;padding-bottom:4px}
+.pref-columns h3 span {font-weight:400;font-size:12px;color:var(--muted)}
+#prefTurn {margin-bottom:12px}
+.pref-slider {display:grid;align-items:center;grid-template-columns:90px minmax(50px,1fr) 68px;gap:8px;color:#c8dbe6}
+.pref-slider output {text-align:right;color:var(--mint);font-weight:600;font-variant-numeric:tabular-nums}
+.pref-slider input[type=range] {
+  appearance:none;margin:0;min-width:0;width:100%;height:42px;min-height:42px;padding:0;border:0;cursor:pointer;
+  background:linear-gradient(to right,var(--mint) var(--progress),#415e70 var(--progress)) center / 100% 4px no-repeat;
+  accent-color:var(--mint);touch-action:pan-y
+}
+.pref-slider input[type=range]::-webkit-slider-thumb {appearance:none;height:16px;width:16px;border-radius:50%;border:2px solid var(--panel);background:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+.pref-slider input[type=range]::-moz-range-thumb {height:14px;width:14px;background:var(--mint);border:2px solid var(--panel);border-radius:50%}
+.pref-tip {margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.pref-tip p {color:var(--muted);font-size:13px;padding:4px 0}
+#inputPreferences .pref-warning {font-size:13px;color:var(--amber);padding:12px 0 0;border-top:1px solid var(--line);margin-top:12px}
+#prefGuide ol {padding:6px 0 15px 1.6em}
+#prefGuide li {padding:3px}
+#prefGuide li::marker {color:var(--mint)}
+#prefGuide dl>div {display:grid;grid-template-columns:112px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--seam)}
+#prefGuide dt {color:var(--mint);font-weight:600}
+#prefGuide dd {margin:0;color:#cbdee8}
+.pref-foot {border-top:1px solid var(--line)}
+#prefStatus {flex:1;font-size:13px;color:var(--muted)}
+#prefStatus.attention {color:var(--amber)}
+@media (min-width:1251px) and (max-width:1399px) {
+  .app-header,.app-header .top-health {gap:12px}
+  .app-header button {font-size:14px;padding-inline:10px}
+}
+@media (max-width:949px) {
+  #openInputPreferences {min-width:42px;padding:7px}
+  #openInputPreferences span {display:none}
+}
+@media (min-width:801px) and (max-width:920px) {
+  .app-header {gap:8px;padding:0 10px}
+  .app-header .top-health {gap:8px;font-size:12px}
+}
+@media (max-height:680px) {
+  .pref-top,.pref-foot {padding:7px 16px}
+  .pref-scroll {padding:10px 18px}
+  .pref-columns {margin-top:10px}
+  .pref-binding {padding-bottom:10px}
+  .pref-slider input[type=range] {height:38px;min-height:38px}
+}
+@media (max-width:720px) {
+  .pref-top,.pref-foot {padding:8px;gap:5px;flex-wrap:wrap}
+  .pref-top h2 {font-size:16px}
+  #inputPreferences button {font-size:13px;padding:6px 8px}
+  .pref-scroll {padding:12px}
+  .pref-binding {display:grid}
+  .pref-choice {width:max-content}
+  .pref-columns {grid-template-columns:1fr;gap:15px}
+  .pref-columns section:first-child {border:0;padding:0}
+  .pref-columns section+section {padding:0}
+  #prefStatus {order:-1;flex:1 0 100%}
+  #prefSave {margin-left:auto}
+  #prefGuide dl>div {grid-template-columns:1fr;gap:4px}
+}

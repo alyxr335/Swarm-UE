@@ -16,6 +16,20 @@ class IHttpRouter;
 struct FHttpServerRequest;
 struct FHttpServerResponse;
 
+struct FSwarmInputPreferences
+{
+    double MoveSpeed=8, LiftSpeed=8, TurnRate=60, TapDegrees=2;
+    double DragScale=.18, ZoomStep=5, ZoomRate=30;
+    bool bCameraWASD=false;
+};
+
+struct FSwarmHeldAxis
+{
+    int32 Direction=0;
+    double HeldSeconds=0;
+    double Advance(int32 Next, double Dt, double Tap, double Rate);
+};
+
 struct FSwarmVehicle
 {
     FString Id, Group, Squad;
@@ -175,7 +189,18 @@ private:
     FVector MapPoint(double X, double Y, double Agl) const;
     void SpawnVehicles();
     void UpdateVehicles(float DeltaSeconds = 0);
-    void UpdateNativeInput();
+    FSwarmInputPreferences InputPrefs;
+    bool bInputHelpOpen=false, bPreferenceSaveFailed=false, bWaitForNeutral=false;
+    bool bLastCameraKeys=false, bLastGimbalEnabled=false;
+    int32 LastInputVehicle=INDEX_NONE;
+    FSwarmHeldAxis YawAxis, PitchAxis, ZoomAxis;
+    void ResetNativeKeys();
+    void ToggleInputHelp();
+    void LoadPreferences();
+    bool StorePreferences(const FSwarmInputPreferences& Next);
+    void AdjustPreference(int32 Index, int32 Steps);
+    void ResetPreferences();
+    void UpdateNativeInput(float DeltaSeconds);
     void ReleaseManual();
     void ExpireManual();
     FString AcquireManual(int32 VehicleIndex, const FString& ControlOwner);

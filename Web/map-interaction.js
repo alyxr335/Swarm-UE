@@ -15,9 +15,9 @@
   // until all pointers lift, including the two-to-one transition.
   class Gesture {
     constructor(){this.points=new Map();this.consumed=false;this.base=null;}
-    down(id,point,view){if(!this.points.size)this.consumed=false;this.points.set(id,{...point});if(this.points.size>1)this.consumed=true;this.rebase(view);}
+    down(id,point,view){if(!this.points.size)this.consumed=false;this.points.set(id,{x:point.x,y:point.y});if(this.points.size>1)this.consumed=true;this.rebase(view);}
     rebase(view){this.base={view:{zoom:view.zoom,pan:{...view.pan}},points:[...this.points].slice(0,2).map(([id,p])=>({id,...p}))};}
-    move(id,point,view,threshold=5){if(!this.points.has(id)||!this.base)return null;this.points.set(id,{...point});const start=this.base.points;if(start.length>1){this.consumed=true;return pinch(this.base.view,start[0],start[1],this.points.get(start[0].id),this.points.get(start[1].id));}const a=start[0],dx=point.x-a.x,dy=point.y-a.y;if(Math.hypot(dx,dy)>threshold)this.consumed=true;if(!this.consumed)return null;return{zoom:this.base.view.zoom,pan:{x:this.base.view.pan.x+dx,y:this.base.view.pan.y+dy}};}
+    move(id,point,view,threshold=5){if(!this.points.has(id)||!this.base)return null;this.points.set(id,{x:point.x,y:point.y});const start=this.base.points;if(start.length>1){this.consumed=true;return pinch(this.base.view,start[0],start[1],this.points.get(start[0].id),this.points.get(start[1].id));}const a=start[0],dx=point.x-a.x,dy=point.y-a.y;if(Math.hypot(dx,dy)>threshold)this.consumed=true;if(!this.consumed)return null;return{zoom:this.base.view.zoom,pan:{x:this.base.view.pan.x+dx,y:this.base.view.pan.y+dy}};}
     up(id,view){if(!this.points.has(id))return false;const tap=this.points.size===1&&!this.consumed;this.points.delete(id);if(this.points.size)this.rebase(view);else this.base=null;return tap;}
     cancel(){this.points.clear();this.base=null;this.consumed=true;}
   }

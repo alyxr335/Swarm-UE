@@ -1,0 +1,46 @@
+/* Chroma on the outline communicates ownership. Only the dot, badge and
+   accompanying count use alert colours, not the whole group name. */
+#markers .h-node { cursor:pointer; animation:h-symbol-in 160ms ease-out both }
+#markers .h-node .anchor-ring { fill:#173949ab; transition:stroke 120ms ease-out }
+#markers .h-node .dot { transition:fill 120ms ease-out }
+#markers .h-node .h-bearing { stroke:#0c2633; stroke-width:.8 }
+#markers .h-node .h-selection { fill:none; stroke:#a0f5df; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round }
+#markers .h-node .hit { fill:transparent; pointer-events:all }
+#markers .h-node .h-label text { font-family:inherit; font-variant-numeric:tabular-nums; font-weight:650; stroke:#0f2935; stroke-width:3.4px; stroke-opacity:.96; paint-order:stroke; stroke-linejoin:round }
+#markers .h-node .h-label text.status { font-size:12px; font-weight:550; stroke-width:3px }
+#markers .h-node .h-issue path { fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 1px #0a1b29) }
+#markers .h-node .h-issue text { font-size:11px; stroke-width:2.6px }
+#markers .h-node .h-issue:hover rect { fill:#173846b8 }
+#markers .h-node:is(.is-current,.is-observed,.is-picked) .h-title { fill:#edfffa }
+#markers .h-node.is-picked .h-title { fill:#a5ffe5 }
+#markers .h-node:is(:focus-visible,.is-inspected) .anchor-ring { stroke:#fff; stroke-width:2.6px }
+#markers .h-node.is-inspected .h-title { fill:#fff }
+#mapTooltip.map-tooltip { width:max-content; max-width:min(285px,calc(100% - 16px)); color:#d9eaf1; background:#102834eb; border:1px solid color-mix(in srgb,var(--severity,#9ad0c2) 58%,#122b38); box-shadow:0 5px 16px #07171f38; padding:10px 13px; font-size:12px; line-height:1.6; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; z-index:9; pointer-events:none; animation:h-symbol-in 115ms ease-out }
+#mapTooltip.map-tooltip b { display:block; margin-bottom:3px; color:#f2fcff; font-size:14px; font-weight:650 }
+#mapTooltip.map-tooltip div:last-child:not(:nth-child(2)) { color:#bcd5df }
+.hierarchy-dock { position:absolute; bottom:38px; left:64px; right:62px; z-index:4; display:flex; align-items:stretch; max-width:920px; margin-inline:auto; border:1px solid #789aa963; border-radius:5px; background:#102934ec; box-shadow:0 3px 10px #071d2733; color:#effbff; font-variant-numeric:tabular-nums; overflow:hidden }
+.hierarchy-dock.collapsed { width:max-content; right:auto; margin-inline:0; background:#102934e6 }
+.hierarchy-dock .hierarchy-strip { display:flex; align-items:stretch; flex:1; min-width:0; overflow-x:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#6492a2 transparent }
+.hierarchy-dock button { position:relative; background:transparent; border:0; border-radius:0; min-width:0; min-height:44px; padding:4px 11px; color:#d0e2ea; font-size:12px; white-space:nowrap; touch-action:manipulation; line-height:1.35 }
+.hierarchy-dock button:focus-visible { outline-offset:-3px }
+.hierarchy-dock .hierarchy-toggle,.hierarchy-dock .hierarchy-up { flex:0 0 auto; color:#b6d0db }
+.hierarchy-dock .hierarchy-up { border-left:1px solid #7795a142; font-weight:650; color:#b5eddd }
+.hierarchy-dock button.hierarchy-item { display:grid; align-items:center; justify-content:center; grid-template-columns:max-content max-content max-content; grid-template-rows:18px 17px; column-gap:8px; flex:1 0 auto; min-width:112px; border-left:1px solid #82a1ad45; padding:5px 10px; text-align:left; animation:h-symbol-in 145ms ease-out }
+.hierarchy-dock button.hierarchy-item::before { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:var(--group); transform:scaleX(var(--completion,0%)); transform-origin:left; transition:transform .16s ease-out }
+.hierarchy-dock .hierarchy-item.is-observed { background:#1a414e; box-shadow:inset 0 -2px #9bcfd9 }
+.hierarchy-dock .hierarchy-item.is-picked { background:#20514e; box-shadow:inset 0 -2px #93e3ce }
+.hierarchy-dock .hierarchy-name { grid-area:1/1/3/2; font-size:15px; font-weight:700; color:var(--group); padding-right:3px }
+.hierarchy-dock .hierarchy-size { grid-area:1/2/2/3; color:#eef9ff; font-size:12px }
+.hierarchy-dock .hierarchy-progress { grid-area:2/2/3/4; color:#aecbd6; font-size:11px }
+.hierarchy-dock .hierarchy-notice { grid-area:1/3/2/4; color:var(--severity); font-size:11px }
+.hierarchy-dock button:hover:not(:disabled) { background:#275061 }
+.hierarchy-dock button:active:not(:disabled) { background:#346777 }
+@keyframes h-symbol-in { from {opacity:0} to {opacity:1} }
+@media (max-width:640px) {
+  .hierarchy-dock { left:54px; right:12px }
+  .hierarchy-dock button.hierarchy-item { min-width:106px; padding-inline:6px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #markers .h-node,#markers .h-node .anchor-ring,#markers .h-node .dot,#mapTooltip.map-tooltip,
+  .hierarchy-dock button,.hierarchy-dock button.hierarchy-item,.hierarchy-dock button.hierarchy-item::before { animation:none; transition:none }
+}

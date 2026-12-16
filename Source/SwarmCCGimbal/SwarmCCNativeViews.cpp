@@ -1,4 +1,5 @@
 #include "SwarmCCScene.h"
+#include "Camera/CameraComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Misc/DateTime.h"
@@ -38,12 +39,9 @@ int32 ASwarmCCScene::EnsureNativeView(const FString& Id)
     Capture->bCaptureEveryFrame=false;Capture->bCaptureOnMovement=false;
     Capture->CaptureSource=ESceneCaptureSource::SCS_FinalColorLDR;
     Capture->bAlwaysPersistRenderingState=true;Capture->LODDistanceFactor=1.5f;
-    Capture->PostProcessSettings.bOverride_AutoExposureMethod=true;
-    Capture->PostProcessSettings.AutoExposureMethod=EAutoExposureMethod::AEM_Manual;
-    Capture->PostProcessSettings.bOverride_AutoExposureApplyPhysicalCameraExposure=true;
-    Capture->PostProcessSettings.AutoExposureApplyPhysicalCameraExposure=false;
-    Capture->PostProcessSettings.bOverride_AutoExposureBias=true;Capture->PostProcessSettings.AutoExposureBias=0;
-    Capture->PostProcessSettings.bOverride_MotionBlurAmount=true;Capture->PostProcessSettings.MotionBlurAmount=0;
+    // Match the viewport when switching between full-frame and four-channel views.
+    Capture->PostProcessSettings=ViewCamera->PostProcessSettings;
+    Capture->PostProcessBlendWeight=ViewCamera->PostProcessBlendWeight;
     Capture->TextureTarget=NativeTargets[Index];NativeCaptures[Index]=Capture;
     return Index;
 }
