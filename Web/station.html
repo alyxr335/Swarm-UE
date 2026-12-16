@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,"><title>SwarmCC · 双屏操作台</title>
+<link rel="stylesheet" href="station.css">
+<script defer src="station-core.js"></script><script defer src="station-map.js"></script><script defer src="station-monitor.js"></script><script defer src="station.js"></script>
+</head><body>
+<header>
+  <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 7l18 18M25 7L7 25"/><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/></svg>
+  <h1>SwarmCC <em>Lab</em></h1><span id="health">连接 UE…</span><span id="fps"></span>
+  <span class="space"></span>
+  <button id="setup">实验设置</button><button id="record">开始记录</button>
+  <button id="history">记录与导出</button><button id="help">帮助</button>
+</header>
+<main>
+  <section class="map">
+    <canvas id="terrain" aria-label="UE 实时机位，点击机号切换上屏，拖动平移，滚轮缩放"></canvas>
+    <div class="mapHead"><b>巡检态势</b><span id="count"></span></div>
+    <div class="zoom"><button id="fit" title="定位机群">◎</button><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button></div>
+    <div class="legend"><span>◉ 上屏焦点</span><em>✓ 任务成员</em><span>虚线 · 巡检预览</span></div>
+    <div id="banner" role="status" hidden></div>
+  </section>
+  <aside>
+    <div class="heading"><span>UE 上屏</span><b id="focus">—</b><span id="mode"></span></div>
+    <div class="modes">
+      <button data-view="overview">总览</button><button data-view="follow">跟随</button><button data-view="gimbal">机载</button><button data-view="quad">四路</button><button id="aux" title="打开主次画面，使用 UE 低帧率预览">主次 ↗</button>
+    </div>
+    <div id="channels"></div>
+    <div class="check">
+      <span>画面核查</span><button data-mark="ok">通过</button><button data-mark="review">需复查</button>
+    </div>
+    <div class="heading"><b id="members">任务成员</b><span class="space"></span><button id="all">全选</button><button id="only">只选焦点</button></div>
+    <div class="ops">
+      <button data-op="inspect" class="main">开始巡检</button>
+      <button data-op="hover" class="amber">悬停</button>
+      <button data-op="pause">暂停任务</button>
+      <button data-op="resume">继续任务</button>
+      <button data-op="returnHome">返航</button>
+      <button id="receipts">逐机回执</button>
+    </div>
+    <div id="report" aria-live="polite"></div>
+  </aside>
+</main>
+<footer>
+  <div class="strip"><b id="stripName">参与机组</b><span>点卡片看上屏 · 勾选决定任务对象</span><span class="space"></span><span id="checked"></span></div>
+  <div id="fleet"></div>
+</footer>
+<dialog id="settings"><form method="dialog" id="config">
+  <h2>实验设置</h2><p>选择本轮参与的连续编号，其他 UE 仿真机仍保留在场景中。</p>
+  <label>匿名编号（选填）<input id="subject" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,23}" placeholder="如 P01"></label>
+  <div class="line"><label>首架编号<input id="first" type="number" min="1" value="1" required></label>
+  <label>参与数量<select id="size"><option>5</option><option selected>6</option><option>7</option></select></label></div>
+  <p id="setupNote">切组会清空本页核查标记，不会终止原组的任务。</p>
+  <div class="line"><button type="button" data-close>取消</button><button class="main" id="apply">应用并总览</button></div>
+</form></dialog>
+<dialog id="confirm"><h2 id="question"></h2><p id="scope"></p><p id="explain"></p>
+  <div class="line"><button id="cancel">取消</button><button id="execute" class="main">确认执行</button></div>
+</dialog>
+<dialog id="details"><h2 id="title"></h2><section id="content"></section><button data-close>关闭</button></dialog>
+<dialog id="guide"><h2>双屏巡检 · 第一次试跑</h2>
+  <p>上屏使用原生 UE 窗口，下屏使用本操作台。单屏可将两个窗口上下排列。请保持 UE 运行。</p>
+  <ol>
+    <li>点「开始记录」，再点底部机号。白圈表示上屏焦点，绿色勾选表示任务对象。</li>
+    <li>保留两架以上，点「开始巡检」。核对编号与虚线后确认。各机在自己的起点附近绕行一圈。</li>
+    <li>切到「四路」查看不同机位，点通道放大，再点「四路」返回。点「机载」单独核查画面。</li>
+    <li>为每架记录「通过」或「需复查」。用逐机回执确认进度。结束记录后导出结果。</li>
+  </ol>
+  <p>「主次」另开低帧率辅助窗口，点缩略图换焦点。流畅实时画面请看 UE 原生窗口。单机模式点 UE 获取键盘焦点后可用原生键鼠操作。核查标记来自操作者判断。停止记录、退出网页都不会停止 UE 中的任务。</p>
+  <div class="line"><a href="study.html" target="_blank" rel="noopener">脚本实验 ↗</a><a href="/" target="_blank" rel="noopener">原工作台 ↗</a><button data-close>知道了</button></div>
+</dialog>
+</body></html>

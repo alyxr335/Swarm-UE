@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwarmCC Lab 02 · 看哪架，操作哪几架</title>
+<style>
+*{box-sizing:border-box}body{background:#09141d;color:#eef7fa;font:17px/1.85 "Microsoft YaHei",sans-serif;margin:auto;width:min(1080px,92vw)}section,header{padding:44px 0;border-bottom:1px solid #37505c}
+h1,h2{margin:.4em 0;line-height:1.3}h1{font-size:clamp(34px,5.6vw,70px)}h2{font-size:clamp(24px,3vw,38px)}
+a,b,small{color:#69edd2}small{font:600 15px Consolas;letter-spacing:2px}p,li{color:#cadbe3;max-width:850px}
+img{width:100%;border:1px solid #365265;border-radius:7px;display:block}figure{margin:22px 0}figcaption{color:#a7c4d2;font-size:15px;margin:8px 0}
+button{font:inherit;padding:6px 16px;color:#eff6fa;border:1px solid #304b59;border-radius:6px;background:#1a303e;cursor:pointer;margin:5px}
+button[aria-pressed=true]{color:#08241c;background:#69edd2}code{color:#ffd08a}footer{padding:30px 0 65px}
+</style></head><body>
+<header><small>SWARMCC LAB　 /　 DESIGN NOTES　02　 /　 2026.12.17</small>
+<h1>看哪架，操作哪几架</h1>
+<p>六架正在执行巡检。你想仔细看 1 号的画面，同时让另外五架继续飞。下屏点一下 1 号，究竟应该发生什么？</p>
+<p>我们把这一步拆成两个选择。<b>点机号切换画面，勾选决定任务成员。</b> 白圈跟着上屏走，绿色勾选留在原位。只有你确认操作，选中的成员才会执行。</p>
+<p>双击工程根目录的 <code>Start-Station.cmd</code> 启动。已有 UE 会话时也可打开<a href="http://127.0.0.1:8765/station.html">本机操作台</a>。</p></header>
+<section>
+<small>01　/　TWO DISPLAYS</small><h2>上屏观察，下屏操作</h2>
+<p>下面两张截图来自这台电脑上的原生 UE 和浏览器。上屏看 1 号机，下屏保留整个小组。点「总览」可回到机群视角。原生 HUD 依然统计全场 96 架，下屏默认只管理 1–6 号。</p>
+<figure><img src="station-follow.png" alt="UE 原生上屏跟随 1 号机"><figcaption>原生上屏 · 单机跟随</figcaption>
+<img src="station-lower.png" alt="下屏六机操作台"><figcaption>浏览器下屏 · 观察焦点 1 号，任务对象 6 架。截图分时采集。</figcaption></figure>
+</section>
+<section><small>02　/　BEFORE + AFTER</small><h2>把任务对象留在视野里</h2>
+<p>从上一版的脚本判断题，到 UE 回传的实时机位。每架都有固定入口，执行过程中可以随时切换观察对象，查看进度并给画面做标记。</p>
+<button data-src="study-preview" aria-pressed="false">原脚本实验</button><button data-src="station" aria-pressed="false">六机总览</button><button data-src="station-moving" aria-pressed="true">单独暂停 1 号</button>
+<figure><img id="screen" src="station-moving.png" alt="1 号暂停，其余五架巡检"><figcaption id="caption">白圈和勾选都在 1 号，另外五架继续巡检。2 号通过，3 号需复查。标记为测试操作。</figcaption></figure>
+</section>
+<section><small>03　/　TRY IT</small><h2>第一次试跑</h2>
+<ol>
+<li>选择「实验设置」，输入匿名编号，选择首架与数量。默认 6 架。点「开始记录」。</li>
+<li>确认下屏勾选成员，点「开始巡检」。检查虚线和编号，确认后观察各机移动。每架从自己的位置走一个约 20 秒的固定闭环。</li>
+<li>点 1 号卡片，点「只选焦点 → 暂停任务」，其他飞机继续运行。再点「继续任务」或「悬停」。悬停会结束原任务。</li>
+<li>点「四路」查看四个独立机位，点下屏通道切入单路，再点「四路」返回。点「机载」或「跟随」后，可标记「通过」或「需复查」。主次画面另开低帧率 JPEG 辅助窗口。</li>
+<li>点「全选」后核对勾选数量，按需执行「返航」，用「逐机回执」检查完成情况。返航回到原始悬停点。结束记录不会自动结束任务。</li>
+</ol>
+<figure><img src="station-quad.png" alt="原生 UE 四路画面"><figcaption>原生四路实测。此处仍是原工程的荒漠地形。</figcaption></figure>
+<details><summary>查看原生机群总览</summary><figure><img src="station-upper.png" alt="UE 六机总览"></figure></details>
+</section>
+<section><small>04　/　EVIDENCE</small><h2>一次完整的操作留下什么</h2>
+<p>「记录与导出」按浏览器来源本地保存。JSON 保留观察切换、对象变更、预览、确认、取消、UE 回执、核查标记及约每秒一次的状态采样。CSV 是逐事件表。记录从点击开始到结束，包括等待时间。这些事件不能直接代表眼动或认知负荷。</p>
+<p>实测六架同时移动，单独暂停一架后另一架进度仍在增长，第七架没有移动。核对返航结果后再结束。每架巡检分开下发，部分失败时先核对实际执行情况。</p>
+<p>主程序沿用现有 UE 本地运动学仿真，不接入实机。当前的巡检路径是固定练习，尚未载入场景编辑器的三维资产，也没有自动判断巡检照片质量。<a href="SwarmCC-Lab.html">回看第 01 期脚本实验</a>。</p></section>
+<footer>SwarmCC Lab　·　双屏操作实验</footer>
+<script>
+const captions={'study-preview':'脚本实验用分区和题面记录选择行为。',station:'总览展示 UE 实际机位、相对高度和电量。','station-moving':document.querySelector('#caption').textContent};
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+  for(const other of document.querySelectorAll('button'))other.setAttribute('aria-pressed',other===b);
+  const name=b.dataset.src,img=document.querySelector('#screen');
+  img.src=name+'.png';img.alt=captions[name];document.querySelector('#caption').textContent=img.alt;
+};
+</script></body></html>
