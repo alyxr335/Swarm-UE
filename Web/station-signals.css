@@ -1,4 +1,9 @@
 /* Neutral chrome keeps hue available for urgency and task progress. */
+#nearbyRing,#nearbyResult{position:absolute;pointer-events:none;z-index:2}
+#nearbyRing{border:2px dashed #fff;border-radius:50%;background:#ffffff0e;box-shadow:0 0 0 1px #12141688,inset 0 0 0 1px #12141688;animation:near-ring .19s ease-out}
+#nearbyResult{background:#121517f5;color:#fff;border:1px solid #fff;border-radius:5px;padding:4px 9px;font-size:13px;font-weight:600;white-space:nowrap}
+@keyframes near-ring{from{transform:scale(.65);opacity:.25}}
+@media(prefers-reduced-motion:reduce){#nearbyRing{animation:none}}
 :root{--bg:#111416;--surface:#1b1e21;--button:#282d31;--border:#40464a;--muted:#b9bfc3;--mint:#e9eced;--amber:var(--yellow);color:#f4f5f6}
 nav,#routePreview{background:#101214}
 button:hover:enabled,button[aria-pressed=true]:hover{background:#42484c;border-color:#d6dbdd}

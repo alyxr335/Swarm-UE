@@ -73,8 +73,9 @@ function stationPlanner(api){
   $('clearPicks').onclick=()=>pick([],'replace');
   $('justFocus').onclick=()=>pick([api.state.selectedVehicleId],'replace');
   function pick(ids,how){
+    if(locked)return false;
     const list=api.ids.filter(id=>ids.includes(id)?how!=='toggle'||!api.members.includes(id):how!=='replace'&&api.members.includes(id));
-    expanded=list;setMembers(list);
+    expanded=list;return setMembers(list);
   }
   const wheel=stationWheel(api,{
     nodes:()=>nodes,saved:()=>favorites,locked:()=>locked,add,
@@ -590,8 +591,8 @@ function stationPlanner(api){
       if(b.textContent!==text)b.textContent=text;
       pressed(b,b.dataset.team===current);
     }
-    $('mapHint').textContent=bulk?'分组监看 · 组内平均进度 · 点击展开':({draw:current+' · 空白加点，点机换线',pan:'白圈 上屏 · ✓ 勾选 · 滚轮缩放',box:'拖框选机 · Shift 追加',pick:'点击选机 · Shift 多选 · 双击选附近'})[tool];
-    return {routes,teams,alerts,preview,tool,bulk,split,videoState:mission?.status==='paused'?'PAUSED':'LIVE',active:locked?'':current,expanded,
+    $('mapHint').textContent=bulk?'分组监看 · 组内平均进度 · 点击展开':({draw:current+' · 空白加点，点机换线',pan:locked?'点机号看上屏 · 滚轮缩放':'单击看上屏 · 双击选附近 · 滚轮缩放',box:'拖框选机 · Shift 追加',pick:'点击选机 · Shift 多选 · 双击选附近'})[tool];
+    return {routes,teams,alerts,preview,tool,page,locked,bulk,split,videoState:mission?.status==='paused'?'PAUSED':'LIVE',active:locked?'':current,expanded,
       quiet:locked||page==='plan'||api.ids.length>7,switchRoute,far:()=>level==='group',
       moving:mission?.nodes.filter(v=>v.status==='running').flatMap(n=>n.vehicleIds)||[],
       density:$('density').value,pick,edit,expand(ids){expanded=expanded.join()===ids.join()?[]:ids;render();},

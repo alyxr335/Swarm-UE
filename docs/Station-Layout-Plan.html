@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwarmCC B · 下屏布局提案</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0f11;color:#eff0ef;font:15px/1.45 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1260px;margin:auto;padding:18px}h1{font-size:21px;margin:0}header,nav,.row,.bar,.ft,.line{display:flex;align-items:center;gap:10px}
+header{flex-wrap:wrap;margin-bottom:14px}small,p,.note{color:#bac1c6}small{font-size:13px}nav{margin-bottom:16px;flex-wrap:wrap}
+button,.key{background:#2b3034;border:1px solid #4e565d;color:inherit;font:inherit;padding:8px 14px;border-radius:6px}
+button{cursor:pointer}button:hover{border-color:white}button.on,.primary{background:#fafafa;color:#16191d;font-weight:bold}
+article{border:1px solid #555d63;border-radius:10px;overflow:hidden;background:#1c2125}
+.bar,.ft{padding:11px 16px;gap:16px;flex-wrap:wrap}.bar strong{font-size:17px}.space{flex:1}
+.badge{font-weight:700;background:#ffc954;color:#17191b;padding:5px 10px;border-radius:4px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 352px;border-block:1px solid #444b51}
+#work{background:radial-gradient(#353a3f 1px,transparent 1px) 0 0/22px 22px,#16191b;position:relative;display:flex;flex-direction:column;min-height:334px;padding:15px}
+#work svg{width:100%;height:255px;display:block;flex:1}#side{border-left:1px solid #41474b;padding:14px;display:grid;align-content:center;gap:10px}
+#side .key{flex:1;text-align:center;padding:9px 6px}#side strong{font-size:17px}
+#side hr{border:none;border-top:1px solid #454a4e;margin:4px 0;width:100%}
+#side small{display:block}.key.disabled{opacity:.52}.stop{color:#ff9993;border-color:#ab6f6c}.line{padding:0 14px 14px}
+.card{flex:1;min-width:0;background:#282d31;border:1px solid #40464b;padding:10px;border-radius:6px}.card.focus{border-color:#fff}.card b{display:block;font:700 17px Consolas}
+#why{border-left:3px solid #a4adb5;padding-left:12px}#work .row{flex-wrap:wrap}.compact{font-size:14px}.key{display:inline-block}
+@media(max-width:820px){.body{display:block}.line{display:grid;grid-template-columns:repeat(3,1fr)}.bar,.ft{gap:8px}.row{flex-wrap:wrap}.ft .space{display:none}#work{min-height:0}#work svg{height:auto}main{padding:10px}}
+</style><main><header><h1>Lab B　下屏布局提案</h1><span class="space"></span><small>只切换下方示意图 · 不连接 UE · 示例数据</small></header>
+<nav><button>01　实时态势</button><button>02　航线规划</button><button>03　任务编排</button><button>04　执行中</button></nav>
+<article><div class="bar"><strong>SwarmCC</strong><span id="page"></span><span class="space"></span><b id="stage"></b><span class="key">△ 告警　0</span><span>实验设置　 记录　 帮助</span></div>
+<div class="body"><div id="work"></div><div id="side"></div></div><div class="ft" id="foot"></div><div class="line" id="fleet"></div></article><p id="why"></p>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const key=(txt,cls='')=>'<span class="key '+cls+'">'+txt+'</span>',row=(...parts)=>'<div class="row">'+parts.join('')+'</div>';
+const main=txt=>key(txt,'primary'),off=txt=>key(txt,'disabled');
+const map='<svg viewBox="0 0 680 250" aria-label="示意地图">'+[[326,219],[353,159],[395,102],[318,66],[244,108],[170,61]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><circle r="19" stroke="white" fill="#22272a" stroke-width="1.7"/><text y="5" text-anchor="middle" fill="white">0'+(i+1)+'</text></g>').join('')+'<circle cx="353" cy="159" r="25" stroke="white" fill="none" stroke-width="2"/></svg>';
+function show(i){
+  [...document.querySelectorAll('nav button')].forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
+  el('page').textContent=['实时态势','航线规划','任务图','任务图'][i];
+  el('stage').textContent=['草稿 · 5 节点 · 未派发','未建任务 · 0 条航线','草稿 · 2 条航线 · 4 节点','执行中 · 2 架 · 2/4 节点'][i];
+  el('work').innerHTML=i<2?row(key('自动分级'),key('查看'),key('点选'),key('框选'),key('◎ 轮盘选机'))+map:
+    row(key('任务轮盘'),main('汇合返航'),key('其他模板 ▾'),key('整理布局'))+
+    '<svg viewBox="0 0 720 250"><path d="M180 55 Q240 55 280 125 M180 195 Q240 195 280 125 M440 125 H540" fill="none" stroke="#b9c0c5" stroke-width="2"/>'+
+    [[20,20,'N1　U01 航线'],[20,160,'N2　U02 航线'],[280,90,'N3　等待 3 秒'],[540,90,'N4　共同返航']].map(([x,y,label],j)=>'<g transform="translate('+x+' '+y+')"><rect width="160" height="70" rx="7" fill="#282d31" stroke="#777"/><text x="12" y="26" fill="white">'+label+'</text><text x="12" y="54" fill="'+(i===3?['#78db99','#78db99','#ffda60','white'][j]:'white')+'">'+(i===3?['✓ 已完成','✓ 已完成','▶ 等待中','○ 待执行'][j]:'○ 待执行')+'</text></g>').join('')+'</svg>';
+  const pause=main('Ⅱ　暂停整图'),stop=key('终止整图','stop');
+  el('side').innerHTML=[
+    '<strong>上屏观察　U02</strong>'+row(key('总览'),key('跟随'),key('机载'),key('四路'))+'<small>人工核查 U02 画面 · 不改变飞行</small>'+row(key('✓ 通过'),key('! 需复查'))+'<hr><strong>指令对象　1/6 · U02</strong>'+row(key('全选'),key('只选 U02'))+row(main('固定巡检'),key('返航'))+row(off('暂停巡检'),off('逐机回执'))+'<small>U02 正在悬停。启动巡检后可暂停，下发指令后可查看回执。</small>',
+    '<strong>未建任务</strong><small>已选 U02 · 1 架</small>'+main('＋ 新建航线')+'<small>在地图点两个航点，再点其他机号换线。</small><hr>'+key('前往任务图 →'),
+    '<strong>汇合返航</strong><small>两条航线都完成后，等待 3 秒，U01 和 U02 一起返航。</small><hr>'+main('核对派发 · 2 架')+key('仅发布')+'<small>核对后还需要确认才执行。</small>',
+    '<strong>上屏观察　U02</strong>'+row(key('任务监看'),key('四路'))+'<hr><strong>本图 2 架</strong>'+key('U01　航线完成')+key('U02　航线完成')+'<small>正在等待 3 秒，下一步共同返航。</small>'
+  ][i];
+  el('foot').innerHTML='<b>'+['5 节点草稿 · 未执行','规划中 · 未派发','等待确认派发','▶ 正在执行 · 等待 3 秒'][i]+'</b><span class="space"></span>'+(i===3?pause+stop:key(['打开任务图 →','前往任务图 →','回地图'][i]));
+  el('fleet').innerHTML=Array.from({length:6},(_,j)=>'<div class="card '+(j===1?'focus':'')+'"><b>U0'+(j+1)+(j===1||i>1&&j===0?'　✓':'')+'</b><small>悬停 · 多旋翼</small></div>').join('');
+  el('why').textContent=['观察、核查和指令分区。机号写在动作旁，按钮灰掉时原地解释原因。','抬头就能看见是否有草稿。主操作随进度从选机变成新建航线。','把最常用的模板独立出来。在旁边用一句话讲清条件、等待时间和返航对象。','暂停与终止固定在机卡上方。切回地图或换上屏焦点时，控制整图的位置不变。'][i];
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>show(i));show(0);
+</script></html>

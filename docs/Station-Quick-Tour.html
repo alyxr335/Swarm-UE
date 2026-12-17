@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwarmCC Lab B · 15 分钟操作路书</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:820px;font:16px/1.65 "Microsoft YaHei",sans-serif;color:#252a29;background:#fafaf7;padding:16px 5% 50px}
+header{position:sticky;top:0;padding:10px 0;background:#fafaf7;z-index:2;border-bottom:1px solid #c9cec8}
+header div,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+strong{margin-right:auto;letter-spacing:.6px}button,a{font:inherit;font-size:14px;color:#185843;background:none;border:none;cursor:pointer;padding:0;text-underline-offset:4px}
+progress{width:100%;height:6px;display:block;margin-top:8px;accent-color:#236449}
+h1{font-size:clamp(22px,4vw,31px);line-height:1.4;margin:22px 0 10px}p{margin:8px 0;color:#545c58}
+nav{margin-top:14px}h2{scroll-margin-top:95px;font-size:19px;margin:25px 0 4px;padding:7px 12px;color:white;background:#27362f;border-radius:5px}
+label{padding:12px 3px;display:flex;align-items:flex-start;gap:10px;cursor:pointer;border-bottom:1px solid #dadfd9}
+input{accent-color:#226446;width:19px;height:19px;margin:4px 0;flex:none}
+input:checked+span{opacity:.52}label:hover{background:#f0f2ed}
+small{display:block;font-size:14px;color:#59655d}aside{border-left:3px solid #bd921e;padding:8px 12px;background:#f9f2dc;margin:15px 0;font-size:14px}
+details{padding:8px 0}summary{cursor:pointer;font-weight:700}img{width:100%;display:block;margin-top:8px;border-radius:6px}
+footer{margin-top:20px;font-size:13px;color:#555}code{font:14px Consolas}
+@media print{header{position:static}details,nav,button,progress,#count{display:none}body{font-size:13px;padding:0}label{break-inside:avoid;padding:5px}h2{color:black;border-bottom:1px solid}input:checked+span{opacity:1}}
+</style></head><body>
+<header><div><strong>SWARMCC　/　LAB B</strong><span id="count"></span><button id="reset">重置勾选</button></div><progress value="0"></progress></header>
+<h1>15 分钟重走双屏操作台</h1>
+<p><b>点卡片看谁，打勾选谁，节点绑定决定谁飞。</b> 已建节点要换人，选中节点后点「改用勾选」。</p>
+<nav><a href="#start">01 选机</a><a href="#route">02 派发</a><a href="#team">03 整组</a><a href="#more">04 加试</a></nav>
+<h2 id="start">0–4 分钟　先让三架飞起来</h2>
+<label><input type="checkbox"><span>双击工程根目录的 <code>Start-Station.cmd</code>。等下屏显示 <b>Lab B · UE 本地仿真</b>。<small>先点右上「实验设置」→ 首架 1、数量 7、机型来源选「混合机型演练」→ 应用并总览。若正在记录，先结束记录。默认 UE 只有多旋翼，演练只改标签。</small></span></label>
+<label><input type="checkbox"><span>点<b>开始记录</b>。在下屏点 U02 卡片，切「跟随 → 机载 → 四路」。点右侧四路下方的机号放大一路。在「画面核查」点「需复查」，再换一路点「通过」。这是给当前机号做人工检查记录，不改变飞行。<small>机载时可在 UE 上屏拖动、滚轮调视场。回下屏点「总览」，再按 Q。</small></span></label>
+<label><input type="checkbox"><span>轮盘<b>清空 → 按机型 → 固定翼 → 选本组 → 上一级 → 复合翼 → U03 → 确认选取</b>。<small>核对只勾了 U02、U03、U05。再按 Q → 按机号，沿外圈滑一圈，按 Esc 恢复。</small></span></label>
+<label><input type="checkbox"><span>点<b>固定巡检 → 确认执行</b>。等底栏显示巡检，点 U02 卡片 → 只选焦点（只勾 U02）→ 暂停任务，观察另外两架，再继续任务。每次按提示确认。<small>约 20 秒一圈。未执行固定巡检时不能暂停。下发指令后点「逐机回执」看最近一次结果，等三架均悬停。悬停指令会结束任务，临时停飞请选「暂停任务」。</small></span></label>
+<details><summary>看图 · 轮盘与预选</summary><img src="05-types.png" alt="机型层"><img src="05-units.png" alt="核对三架"></details>
+<details><summary>看图 · 双击 U02，为什么勾了三架</summary><img src="06-nearby.png" alt="双击选中了圈内的 U01、U02 和 U03"></details>
+<h2 id="route">4–10 分钟　亲手编排双机巡检</h2>
+<label><input type="checkbox"><span>进<b>航线规划</b>，看右栏顶部第一个下拉框。空白图显示「未建任务」，已有草稿显示 N 编号，底栏写着节点数。滚轮缩放看分队聚合，点 ◎ 找回机群，左上改「单机」。<small>试框选、Shift 追加。双击同一机号选附近，虚线圈标出 105 像素半径。放大地图，圈内实际范围会变小。若已有旧图，先结束记录，换首架 7、数量 6 的空白组，下面用 U07、U08 代替。</small></span></label>
+<label><input type="checkbox"><span><b>点选 → 地图 U01 → ＋ 航线</b>，在附近空地画两点，拖动一点，试撤销和重做。直接点地图 U02，在另一侧再画两点。<small>每条线约 100 米即可。右键删点，右侧可调速度和高度。点「全线」核对两条路线。</small></span></label>
+<label><input type="checkbox"><span>进<b>任务图</b>，展开上方「批量编排」，选择完整的一项<b>「全部完成 → 等待 3 秒 → 共同返航」</b>。点「整理布局」。<small>应看到两条线汇入等待，返航继承两架。想比较模板，派发前可选「撤回模板」。</small></span></label>
+<label><input type="checkbox"><span>点<b>核对派发</b>，确认简图、两个机号和共同返航，再点<b>确认派发</b>。<small>「仅发布」只保存，不起飞。已经发布的图会显示「派发」或「再次派发」。</small></span></label>
+<label><input type="checkbox"><span>确认派发后，看底部机卡上方右侧。运行时才出现<b>「暂停整图」</b>。点击后切到实时态势 → 点第二架卡片 → 原位置点「继续整图」。上屏看镜头，下屏点底栏「任务图」看进度。<small>白色待执行，黄色执行或暂停，绿色完成，红色失败或阻塞。等到 4/4，点「结束记录」，导出 CSV 或 JSON。</small></span></label>
+<details><summary>看图 · 任务轮盘</summary><img src="05-tasks.png" alt="添加任务节点"></details>
+<h2 id="team">10–15 分钟　把样线交给整组</h2>
+<label><input type="checkbox"><span><b>实验设置 → 首架 7、数量 7、UE 回传机型</b>。应用后进航线规划，确认是空白草稿。切到「单机」，只选 U07 画一条短线。<small>如已有草稿，换一个全员在线、无旧图的七架组。清空勾选不会清除旧节点。</small></span></label>
+<label><input type="checkbox"><span>任务图 → 批量编排 → <b>按各机位置复制样线到全组</b>。再打开批量编排，选等待 3 秒共同返航。核对 7 架再派发。<small>要先复制再汇合。七架各飞自己的相对航线。若只勾七架后建一条线，七架会共用航点。</small></span></label>
+<label><input type="checkbox"><span>运行时点<b>换组</b>，看上屏前四路与后三架切换。看七条分支依次完成，等 <b>9/9</b>。<small>底栏数字键 1–7 对应当前组的第 1–7 架。切镜头不改变任务成员。</small></span></label>
+<details><summary>看图 · 七架汇合</summary><img src="05-running.png" alt="七支航线汇合"></details>
+<h2 id="more">15–20 分钟　按兴趣加试</h2>
+<label><input type="checkbox"><span><b>观察失联告警</b>　先结束记录，再进实验设置改首架 44、数量 7。实时态势里找 U47，缩小地图，看分队告警是否还在。只观察，不派发。<small>红、黄、绿表示告警紧急程度由高到低。未知状态显示最后位置。</small></span></label>
+<label><input type="checkbox"><span><b>手动连线</b>　换首架 1、数量 5 的空白组。画两条线，选第二条，任务轮盘加「等待」。第一条右端 ＋ → 等待左端，再选等待，加「返航」。<small>检查返航是否继承两架。点击右侧前序编号也能连线或断开。可仅发布，不必再飞。</small></span></label>
+<label><input type="checkbox"><span><b>其他入口</b>　实时态势 → 主次 ↗ 看辅助画面。帮助 → 脚本实验 / 原工作台。体验完从实验设置恢复首架 1、数量 6、UE 回传机型。</span></label>
+<aside>离开前确认没有执行中或暂停的任务。结束记录、关网页都不会停飞。终止整图无法续跑，想保留进度请选择暂停。</aside>
+<footer>适用 Lab B · 仅本地 UE 仿真。勾选仅用于这张路书，刷新后重新开始，不连接操作台。</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],meter=document.querySelector('progress');
+meter.max=checks.length;
+function update(){meter.value=checks.filter(c=>c.checked).length;document.querySelector('#count').textContent=meter.value+' / '+checks.length}
+document.onchange=update;document.querySelector('#reset').onclick=()=>{checks.forEach(c=>c.checked=false);update()};update();
+</script></body></html>

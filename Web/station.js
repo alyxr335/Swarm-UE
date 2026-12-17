@@ -56,9 +56,11 @@
       return div;
     }));
   }
+  let switchingView=false;
   function setMembers(next){
-    if(busy||pending||frozen())return;
-    members=next;log('members');render();
+    // A second tap may arrive before the first one's camera request returns.
+    if((busy&&!switchingView)||pending||frozen())return false;
+    members=next;log('members');render();return true;
   }
   function sample(){
     const fleet=ids.map(id=>{
@@ -178,7 +180,8 @@
     }else await send('view',{mode,vehicleId:id});
   }
   function look(id){
-    if(pending||!ids.includes(id))return;
+    if(busy||pending||frozen()||!ids.includes(id))return;
+    switchingView=true;
     bank=Math.floor(ids.indexOf(id)/bankSize);
     operate(async()=>{
       if(view()==='quad'&&state.channels.includes(id)){
@@ -186,7 +189,7 @@
       }
       if(auxiliary&&!state.channels.includes(id))await send('channels',{vehicleIds:C.channels(ids,id)});
       await setView(['follow','overview'].includes(view())?'follow':'gimbal',id);
-    });
+    }).finally(()=>{switchingView=false;});
   }
   all('[data-view]').forEach(el=>el.onclick=()=>operate(()=>setView(el.dataset.view,ids.includes(focus())?focus():ids[0])));
   $('aux').onclick=()=>{

@@ -44,6 +44,7 @@ function stationMap(canvas,choose,trace){
     if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2.5;ctx.stroke();}
   }
   function fit(includeRoutes=false){
+    clearNearby();
     if(!group.length||!w||!h)return;
     fitted=!includeRoutes;
     const xs=group.map(v=>v.xM),ys=group.map(v=>v.yM);
@@ -218,8 +219,24 @@ function stationMap(canvas,choose,trace){
     ctx.fillStyle=color;ctx.fillText(label,x,y+size*.35);
   }
   let ui,previous,hits=[],handles=[],timer,lastTap,fitted=true;
+  const radius=105,ring=document.getElementById('nearbyRing'),result=document.getElementById('nearbyResult');
+  let hideTimer;
+  function clearNearby(){
+    clearTimeout(hideTimer);ring.hidden=result.hidden=true;lastTap=null;
+  }
+  function showNearby(x,y,count){
+    const diameter=radius*2;
+    ring.style.cssText='left:'+(x-radius)+'px;top:'+(y-radius)+'px;width:'+diameter+'px;height:'+diameter+'px';
+    result.textContent='附近已选 '+count+' 架 · 半径约 '+Math.round(radius/scale)+' m';
+    ring.hidden=result.hidden=false;
+    const left=clamp(x-result.offsetWidth/2,5,w-result.offsetWidth-5);
+    const top=y>radius+88?y-radius-result.offsetHeight-5:y+radius+5;
+    result.style.cssText='left:'+left+'px;top:'+clamp(top,53,h-result.offsetHeight-43)+'px';
+    hideTimer=setTimeout(clearNearby,1900);
+  }
   function zoom(factor,x=w/2,y=h/2){
     if(!centre||drag)return;
+    clearNearby();
     fitted=false;
     const prev=scale;scale=clamp(scale*factor,.025,8);
     centre.x+=(x-w/2)*(1/prev-1/scale);centre.y-=(y-h/2)*(1/prev-1/scale);paint();
@@ -230,6 +247,7 @@ function stationMap(canvas,choose,trace){
   canvas.oncontextmenu=e=>{e.preventDefault();const i=handle(e);if(i>=0)ui.edit('remove',i);};
   canvas.onpointerdown=e=>{
     if(!centre||drag||e.button===2)return;
+    if(!ring.hidden)clearNearby();
     const index=handle(e),x=e.offsetX,y=e.offsetY;
     const mode=e.button===1?'pan':ui.tool==='draw'&&hit(x,y)?'switch':index>=0?'move':ui.tool;
     canvas.setPointerCapture(e.pointerId);
@@ -267,12 +285,13 @@ function stationMap(canvas,choose,trace){
         ui.edit(d.mode,d.index,centre.x+(x-w/2)/scale,centre.y-(y-h/2)/scale);
       return;
     }
-    if(d.moved){trace('pan');return;}
+    if(d.moved){lastTap=null;trace('pan');return;}
     const ids=d.hit?.ids;
-    if(!ids)return;
+    if(!ids){lastTap=null;return;}
     const now=performance.now();
-    if(lastTap&&now-lastTap.time<350&&lastTap.ids===ids.join()){
-      ui.pick(group.filter(v=>{const [u,t]=project(v.xM,v.yM);return ids.includes(v.id)||Math.hypot(x-u,y-t)<=105;}).map(v=>v.id),'replace');
+    if(ids.length===1&&lastTap&&now-lastTap.time<350&&lastTap.ids===ids.join()&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+      const nearby=group.filter(v=>{const [u,t]=project(v.xM,v.yM);return ids.includes(v.id)||Math.hypot(x-u,y-t)<=radius;}).map(v=>v.id);
+      if(ui.pick(nearby,'replace'))showNearby(x,y,nearby.length);
       lastTap=null;return;
     }
     lastTap={ids:ids.join(),time:now};
@@ -288,6 +307,7 @@ function stationMap(canvas,choose,trace){
     if(centre&&!fitted)paint();else fit();
   }).observe(canvas);
   return {fit,zoom,update(data){
+    if(ui&&(data.reset||ui.tool!==data.ui.tool||ui.density!==data.ui.density||ui.page!==data.ui.page||ui.locked!==data.ui.locked))clearNearby();
     frame=data.frame;group=data.group;focus=data.focus;scope=data.scope;paths=data.paths;tracks=data.tracks;ui=data.ui;
     canvas.style.cursor=ui.tool==='pan'?'grab':ui.tool==='pick'?'pointer':'crosshair';
     if(!centre||data.reset)fit();else paint();
