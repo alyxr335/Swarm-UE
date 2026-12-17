@@ -76,7 +76,7 @@ const read=async()=>C.validate(await (await fetch(C.origin+'/api/state')).json()
     await click('#switchPage');await shot('execution');await click('[data-page=live]');
     assert.ok(await p.isDisabled('[data-op=inspect]'));
     await click('#record');await click('#details [data-close]');
-    const record=await p.evaluate(()=>JSON.parse(localStorage.getItem('swarm.station.history.v1')).at(-1));
+    const record=await p.evaluate(()=>JSON.parse(localStorage.getItem('swarm.station.history.b1')).at(-1));
     assert.ok(record.events.some(e=>e.kind==='publish'&&e.nodes.length===4));
     assert.ok(record.events.some(e=>e.kind==='mission'&&e.status==='paused'));
     await p.reload();await p.waitForSelector('#missionStatus:visible');await click('#missionStatus');

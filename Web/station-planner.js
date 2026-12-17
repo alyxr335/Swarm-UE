@@ -15,23 +15,24 @@ function stationPlanner(api){
   let page='live',tool='pan',nodes=[],current='',seq=0,positions={},scale=1,link='',expanded=[];
   let cache='',saved=null,mission=null,lastStatus='',notice='',level='',favorites=[],storeError='';
   let edits=[],redos=[],drag,review,previousGroups='',dirty=true,locked=false;
+  let beforeTemplate=null,entered=false,activeBank=0,quick=false,adapt=false;
   const active=()=>nodes.find(n=>n.id===current);
   const running=m=>['running','paused'].includes(m?.status);
   const live=()=>running(mission);
   const overlaps=ids=>api.state?.missions?.some(m=>running(m)&&m.nodes.some(n=>n.vehicleIds.some(id=>ids.includes(id))));
   const allowed=()=>!api.blocked&&!locked;
-  const key=()=>'station.flow.v1.'+api.ids.join('.');
+  const key=()=>'station.flow.b1.'+api.ids.join('.');
   function persist(){
     try{
-      localStorage.setItem(key(),JSON.stringify({nodes,positions,current,seq,saved,favorites,session:api.state.sessionId}));
+      localStorage.setItem(key(),JSON.stringify({nodes,positions,current,seq,saved,favorites,activeBank,adapt,session:api.state.sessionId}));
       storeError='';
     }catch{storeError='草稿仅保存在内存';}
   }
   function reset(){
     const token=api.state.sessionId+key();
     if(cache===token)return;
-    cache=token;expanded=[];link='';notice='';lastStatus='';previousGroups='';edits=[];redos=[];mission=null;
-    dirty=true;tool=page==='live'?'pan':'pick';drag=null;scale=1;
+    beforeTemplate=null;entered=false;activeBank=0;cache=token;expanded=[];link='';notice='';lastStatus='';previousGroups='';edits=[];redos=[];mission=null;
+    dirty=true;tool=page==='live'?'pan':'pick';drag=null;scale=1;adapt=false;
     try{
       const d=JSON.parse(localStorage.getItem(key()));
       if(!d||!Array.isArray(d.nodes)||d.nodes.length>32||!Number.isSafeInteger(d.seq)||
@@ -41,9 +42,14 @@ function stationPlanner(api){
       F.topology(d.nodes);
       nodes=d.nodes;seq=d.seq;positions=d.positions||{};current=d.current;favorites=d.favorites||[];
       saved=d.session===api.state.sessionId?d.saved:null;
+      if(saved&&d.adapt&&Number.isInteger(d.activeBank)&&d.activeBank>=0&&d.activeBank*4<targets().length){
+        activeBank=d.activeBank;adapt=true;
+      }
     }catch{nodes=[];positions={};seq=0;current='';saved=null;favorites=[];}
   }
   function change(action,fields={}){
+    if(action!=='template')beforeTemplate=null;
+    F.sync(nodes);
     saved=null;mission=null;lastStatus='';notice='';dirty=true;
     log('edit',{action,node:current,...fields});persist();render();
   }
@@ -54,7 +60,8 @@ function stationPlanner(api){
   }
   function setPage(next){
     page=next;link='';tool=page==='live'?'pan':'pick';dirty=true;expanded=[];
-    if(page==='plan'&&active()?.type==='route'&&!locked)tool='draw';
+    if(page==='plan'&&!entered&&!nodes.length&&api.members.length===api.ids.length)setMembers([]);
+    if(page==='plan')entered=true;
     log('page',{action:page});render();
   }
   for(const b of all('[data-page]'))b.onclick=()=>{if(api.state)setPage(b.dataset.page);};
@@ -105,7 +112,8 @@ function stationPlanner(api){
   $('picker').onclick=$('chooseGroup').onclick=()=>{wheel();$('pickDialog').showModal();};
   function add(type){
     if(!allowed()||!type||nodes.length>=32)return;
-    if(!api.members.length&&type!=='wait'){notice='请先点选或勾选飞机';render();return;}
+    const inherited=type!=='route'&&type!=='wait'&&current?F.upstream(nodes,[current]):[];
+    if(!api.members.length&&!inherited.length&&type!=='wait'){notice='请先点选或勾选飞机';render();return;}
     const n=F.create(type,++seq,api.members,type==='route'?'':current);
     if(type==='route'){
       const v=api.state.vehicles.find(v=>v.id===api.members[0]);
@@ -113,10 +121,42 @@ function stationPlanner(api){
       page='plan';tool='draw';
     }
     nodes.push(n);current=n.id;edits=[];redos=[];link='';
-    place();change('add',{type,ids:n.vehicleIds});
+    if(inherited.length)n.inherit=true;
+    place();F.sync(nodes);change('add',{type,ids:n.vehicleIds});
+    if(page==='graph')$('flow'+n.id).scrollIntoView({block:'nearest',inline:'nearest'});
   }
   $('addRoute').onclick=()=>add('route');
   $('addType').onchange=e=>{const type=e.target.value;e.target.value='';add(type);};
+  function switchRoute(ids){
+    if(!allowed())return;
+    if(ids.length!==1){notice='请先放大到单机再切换航线';render();return;}
+    const prev=active();
+    if(prev?.vehicleIds.includes(ids[0])){notice='正在编辑 '+title(prev)+'，机号不会添加为航点';render();return;}
+    if(prev?.points?.length<2){notice='请先补足当前航线的两个航点';render();return;}
+    const existing=nodes.find(n=>n.type==='route'&&n.vehicleIds.includes(ids[0]));
+    pick(ids,'replace');
+    if(existing)select(existing.id);
+    else if(nodes.length<32)add('route');
+    else{notice='最多 32 个节点';render();}
+  }
+  $('finishLine').onclick=()=>{tool='pick';notice='';render();};
+  const cloneOption=new Option('按各机位置复制样线到全组','clone');
+  $('template').add(cloneOption,1);
+  $('template').onchange=e=>{
+    const kind=e.target.value;e.target.value='';
+    if(!allowed()||!kind)return;
+    if(kind==='undo'&&beforeTemplate){
+      ({nodes,seq,current,positions}=beforeTemplate);beforeTemplate=null;
+    }else{
+      try{
+        const result=kind==='clone'?F.replicate(nodes,seq,api.state.vehicles.map(v=>({...v,online:Station.online(api.state,v)})),api.ids):
+          F.compose(nodes,kind,seq,api.ids);
+        beforeTemplate=structuredClone({nodes,seq,current,positions});
+        ({nodes,seq}=result);current=nodes.at(-1).id;
+      }catch(err){notice=err.message;render();return;}
+    }
+    edits=[];redos=[];link='';place(true);change('template',{template:kind});
+  };
   function edit(mode,i,x,y){
     const n=active();
     if(!allowed()||tool!=='draw'||n?.type!=='route')return;
@@ -147,15 +187,17 @@ function stationPlanner(api){
     $('nodeList').value=current;
     box.replaceChildren();
     if(!n){
-      box.append(span('① 在地图点选飞机，或用底栏勾选。'),span('② 点「＋ 航线」，在地图点至少两处。'),span('③ 换一架再建航线，进任务图连线。'));return;
+      box.append(span('① 在地图点选飞机，或用底栏勾选。'),span('② 点「＋ 航线」，在地图点至少两处。'),span('③ 直接点另一架换线，进任务图批量编排。'));return;
     }
     const row=document.createElement('div');row.className='bar';
-    const bound=span(n.type==='wait'?'等待所有前序完成':'已绑定 '+idsText(n.vehicleIds));
+    const inherited=F.upstream(nodes,n.dependsOn);
+    const bound=span(n.type==='wait'?(inherited.length?'等 '+idsText(inherited)+' 完成':'定时等待'):(n.inherit?'继承 ':'绑定 ')+idsText(n.vehicleIds));
     bound.style.color=F.color(n.id);row.append(bound);
     if(!locked){
       if(n.type!=='wait'){
-        const bind=button('绑定勾选',()=>{if(api.members.length&&allowed()){n.vehicleIds=[...api.members];change('bind',{ids:n.vehicleIds});}});
+        const bind=button('改用勾选',()=>{if(api.members.length&&allowed()){n.inherit=false;n.vehicleIds=[...api.members];change('bind',{ids:n.vehicleIds});}});
         bind.id='bind';row.append(bind);
+        if(n.type!=='route'&&inherited.length&&!n.inherit)row.append(button('继承',()=>{n.inherit=true;change('inherit');}));
       }
       row.append(button('移除',()=>{
         if(!allowed())return;
@@ -237,7 +279,7 @@ function stationPlanner(api){
       el.style.setProperty('--route',F.color(n.id));
       const main=button('',()=>{if(!drag?.moved)select(n.id);});
       const heading=document.createElement('strong');heading.textContent=title(n);
-      const info=span(n.type==='wait'?n.waitSeconds+' 秒':idsText(n.vehicleIds));
+      const info=span(n.type==='wait'?n.waitSeconds+' 秒 · 等 '+F.upstream(nodes,n.dependsOn).length+' 架':(n.inherit?'继承 ':'')+idsText(n.vehicleIds));
       info.title=info.textContent;
       const stat=span('');stat.className='progress';main.append(heading,info,stat);
       main.onpointerdown=e=>{
@@ -273,7 +315,7 @@ function stationPlanner(api){
       const el=$('flow'+n.id),r=mission?.nodes.find(v=>v.id===n.id);
       const state=r?.status||'pending';
       const text=(state==='running'&&mission.status==='paused'?'已暂停':labels[state])+
-        (state==='running'?' · '+Math.round(r.progressPct||0)+'%':'')+(r?.reason?' · '+r.reason:'');
+        (state==='running'?' · '+(n.type==='wait'?Math.ceil(r.waitRemaining??n.waitSeconds)+' 秒':Math.round(r.progressPct||0)+'%'):'')+(r?.reason?' · '+r.reason:'');
       el.querySelector('.progress').textContent=text;
       el.dataset.state=state;el.classList.toggle('selected',n===active());
       const out=el.querySelector('.out');pressed(out,link===n.id);
@@ -296,11 +338,12 @@ function stationPlanner(api){
   }
   $('publish').onclick=()=>{
     if(!allowed()||F.issue(nodes,api.ids))return;
+    const reviewAfter=quick;
     const snapshot=structuredClone(nodes);
     request(async session=>{
-      const missionId='station-'+crypto.randomUUID(),plans=new Map();
+      const missionId='capacity-'+crypto.randomUUID(),plans=new Map();
       for(const n of snapshot.filter(n=>n.type==='route')){
-        const planId='lab-'+crypto.randomUUID();plans.set(n.id,planId);
+        const planId='capacity-'+crypto.randomUUID();plans.set(n.id,planId);
         await send('plan',{phase:'apply',planId,vehicleIds:n.vehicleIds,points:n.points,polygon:[]});
         if(plans.size%5===0)await check(session);
       }
@@ -312,23 +355,48 @@ function stationPlanner(api){
       log('publish',{...saved,nodes:snapshot,ids:targets()});
       await check(session);
       if(!mission)throw Error('未读到已发布版本，请核实 UE');
+      if(reviewAfter)verify('start');
     });
   };
+  function previewRoutes(){
+    const c=$('routePreview'),g=c.getContext('2d');
+    g.clearRect(0,0,c.width,c.height);
+    const paths=nodes.filter(n=>n.type==='route'),pts=paths.flatMap(n=>n.points);
+    c.hidden=!pts.length;if(!pts.length)return;
+    const xs=pts.map(p=>p.mapX),ys=pts.map(p=>p.mapY);
+    const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+    const k=Math.min(242/(w||.001),170/(h||.001));
+    for(const n of paths){
+      const color=F.color(n.id);g.strokeStyle=g.fillStyle=color;g.lineWidth=2.5;g.beginPath();
+      const route=n.points.map(p=>[173+(p.mapX-x-w/2)*k,119+(p.mapY-y-h/2)*k]);
+      for(const p of route)g.lineTo(...p);
+      g.stroke();
+      route.forEach(([u,v],i)=>{
+        g.beginPath();g.arc(u,v,i?3:5,0,Math.PI*2);g.fill();
+        if(!i&&paths.length<=7){g.font='bold 15px Consolas';g.fillText(n.id+' '+fmt(n.vehicleIds[0]),u-16,v-11);}
+      });
+    }
+  }
   function verify(action){
     if(!mission)return;
     review={action,session:api.state.sessionId,...saved};
     const ids=targets();
     $('upperChoice').hidden=action!=='start'||!ids.length;
-    $('upper').replaceChildren(...ids.map(id=>new Option('跟随 '+fmt(id),id)),new Option('四路同看 · 任务机优先','quad'),new Option('保持当前镜头','keep'));
-    if(ids.includes(api.state.selectedVehicleId))$('upper').value=api.state.selectedVehicleId;
+    previewRoutes();
+    $('upper').replaceChildren(new Option(ids.length<2?'机载 · 任务机':ids.length<4?'任务监看 · '+ids.length+' 架':'任务监看 · 每组 4 路','auto'),...ids.map(id=>new Option('跟随 '+fmt(id),id)),new Option('四路同看 · 任务机优先','quad'),new Option('保持当前镜头','keep'));
+    $('upper').value='auto';
     $('reviewTitle').textContent=action==='start'?'派发至本机 UE · '+targets().length+' 架':'终止本次任务？';
     $('reviewList').replaceChildren(...nodes.map(n=>{
       const p=document.createElement('p');
-      p.textContent=title(n)+'　'+(idsText(n.vehicleIds)||n.waitSeconds+' 秒')+
+      p.style.borderLeft='3px solid '+F.color(n.id);p.textContent=title(n)+'　'+(idsText(n.vehicleIds)||n.waitSeconds+' 秒')+
         (n.type==='route'?'　'+n.points.length+' 点 · '+n.speedMps+' m/s · '+n.aglM+' m':'')+
         (n.dependsOn.length?'　前序 '+n.dependsOn.join('、'):'　起始节点');return p;
     }));
-    $('reviewText').textContent=action==='start'?'按发布时的成员执行。并行分支同时开始，同一航线内多机会共用航点。可在上屏切换机位。':'后续节点将被阻塞，本次进度无法恢复。';
+    const fleet=api.state.vehicles.filter(v=>ids.includes(v.id)).map(v=>({...v,online:Station.online(api.state,v)}));
+    const alerts=F.alerts(fleet,api.state.alerts||[]);
+    const summary=[F.reviewSummary(nodes),...F.differences(nodes)];
+    if(alerts.size)summary.push('有告警 '+idsText([...alerts.keys()]));
+    $('reviewText').textContent=action==='start'?summary.join(' · '):'后续节点将被阻塞，本次进度无法恢复。';
     $('acceptFlow').textContent=action==='start'?'确认派发':'确认终止';
     log('preview',{action,ids:targets(),...saved});$('reviewFlow').showModal();
   }
@@ -344,8 +412,10 @@ function stationPlanner(api){
           if(!Station.online(api.state,v)||['executing','paused'].includes(v.taskStatus)||v.flightState==='manual')
             throw Error(fmt(id)+' 离线或忙碌，请先核对态势');
         }
+        activeBank=0;adapt=upper==='auto';persist();
         if(ids.length&&upper!=='keep'){
-          if(upper==='quad')await api.setView('quad',ids[0],[...new Set([...ids,...api.ids])]);
+          if(upper==='auto')await monitorBank(0);
+          else if(upper==='quad')await api.setView('quad',ids[0],[...new Set([...ids,...api.ids])]);
           else await api.setView('follow',upper);
         }
       }
@@ -353,7 +423,21 @@ function stationPlanner(api){
       log('confirm',{action,ids,missionId,revision});
     });
   }
-  $('dispatch').onclick=()=>verify('start');
+  async function monitorBank(bank){
+    const ids=targets();
+    if(!ids.length)return;
+    const start=bank*4;
+    const subset=ids.slice(start,start+4);
+    const order=[...new Set([...subset,...ids,...api.ids])];
+    await api.setView(subset.length===1?'gimbal':'quad',subset[0],order);
+    activeBank=bank;adapt=true;persist();
+    log('watch',{ids:subset,bank});
+  }
+  $('watch').onclick=()=>operate(()=>monitorBank((activeBank+1)%Math.ceil(targets().length/4)));
+  $('dispatch').onclick=()=>{
+    if(mission){verify('start');return;}
+    quick=true;$('publish').click();quick=false;
+  };
   $('stopFlow').onclick=()=>verify('stop');
   $('toggleRun').onclick=()=>control({action:mission.status==='paused'?'resume':'pause',session:api.state.sessionId,...saved});
   $('acceptFlow').onclick=()=>{const r=review;review=null;$('reviewFlow').close();if(r)control({...r,upper:$('upper').value});};
@@ -377,7 +461,33 @@ function stationPlanner(api){
       b.hidden=b.dataset.tool==='draw'&&(livePage||active()?.type!=='route'||locked);
       pressed(b,tool===b.dataset.tool);
     }
-    $('chosen').textContent='已选 '+api.members.length;
+    const targetIds=targets(),n=active(),candidate=api.members;
+    const bulk=locked&&targetIds.length>7;
+    $('groups').hidden=bulk;
+    $('finishLine').hidden=tool!=='draw';
+    $('picker').hidden=locked;
+    for(const b of all('[data-tool=box],[data-tool=pick]'))b.hidden=locked;
+    if(locked&&tool!=='pan')tool='pan';
+    $('template').hidden=locked;
+    $('template').disabled=api.blocked||!nodes.length;
+    cloneOption.disabled=nodes.length!==1||active()?.type!=='route';
+    if(beforeTemplate&&$('template').options.length===5)$('template').add(new Option('撤回模板','undo'));
+    if(!beforeTemplate&&$('template').options.length>5)$('template').remove(5);
+    $('chosen').textContent=candidate.length<=2?(idsText(candidate)||'未选'):'已选 '+candidate.length+' 架';
+    $('chosen').title=idsText(candidate);
+    const diff=n&&n.type!=='wait'&&candidate.length&&[...candidate].sort().join()!==[...n.vehicleIds].sort().join();
+    $('bindingNote').hidden=locked||!diff;
+    $('bindingNote').textContent=diff?'勾选未应用 · '+n.id+' 仍使用 '+idsText(n.vehicleIds):'';
+    $('context').textContent='上屏 '+fmt(api.state.selectedVehicleId)+'　'+(locked?'任务 '+targetIds.length+' 架':('勾选 '+candidate.length+' 架'+(n?'　'+title(n):'')));
+    $('checked').hidden=locked;
+    $('watch').hidden=!locked||!targetIds.length;
+    $('watch').disabled=api.blocked;
+    $('watch').textContent=targetIds.length>4?'换组 '+(activeBank+1)+'/'+Math.ceil(targetIds.length/4):'任务监看';
+    if($('liveTools').querySelector('.ops'))$('liveTools').querySelector('.ops').hidden=locked;
+    $('report').hidden=locked;
+    $('members').parentElement.hidden=locked;
+    $('selection').hidden=locked;
+    $('addRoute').hidden=$('addType').hidden=locked;
     $('justFocus').disabled=!api.ids.includes(api.state.selectedVehicleId)||api.blocked;
     $('switchPage').textContent=graph?'回地图':'任务图 →';
     if(dirty){
@@ -393,20 +503,21 @@ function stationPlanner(api){
     if(graph)graphStatus();
     const issue=F.issue(nodes,api.ids);
     const done=mission?.nodes.filter(n=>n.status==='completed').length||0;
-    const summary=mission?labels[mission.status]+' · '+done+'/'+nodes.length+' 完成':nodes.length+' 个节点 · 草稿';
+    const summary=mission?(F.stage(nodes,mission)||labels[mission.status])+' · '+done+'/'+nodes.length+' 节点':nodes.length+' 个节点 · 草稿';
     const fail=mission?.nodes.find(n=>n.status==='failed');
     $('missionStatus').hidden=!nodes.length;
     $('missionStatus').textContent='任务图　'+summary+' ↗';
-    $('note').textContent=api.offline?'UE 未连接 · 上次回传':notice||storeError||issue||
+    const missing=F.differences(nodes);
+    $('note').textContent=api.offline?'UE 未连接 · 上次回传':notice||storeError||issue||(!locked&&missing[0])||
       (fail?fail.id+' '+(fail.reason||'执行失败'):summary+(mission?'':' · 发布后可派发'));
-    $('note').className=notice||issue||fail?'amber':'good';
+    $('note').className=notice||issue||fail||(!locked&&missing.length)?'amber':'good';
     $('publish').hidden=$('dispatch').hidden=locked;
     $('publish').disabled=!allowed()||!!issue||!!mission;
-    $('dispatch').disabled=api.blocked||!mission||!!issue||!api.state.running;
-    $('dispatch').textContent=mission&&mission.status!=='draft'?'再次派发':'派发';
+    $('dispatch').disabled=api.blocked||!!issue||!api.state.running;
+    $('dispatch').textContent=mission&&mission.status!=='draft'?'再次派发':mission?'派发':'核对派发';
     $('toggleRun').hidden=$('stopFlow').hidden=!locked;
     $('toggleRun').disabled=$('stopFlow').disabled=api.blocked;
-    $('toggleRun').textContent=mission?.status==='paused'?'继续':'暂停';
+    $('toggleRun').textContent=mission?.status==='paused'?'继续整图':'暂停整图';
     const taskNodes=nodes.map(n=>({...n,status:mission?.nodes.find(v=>v.id===n.id)?.status}));
     const routes=taskNodes.filter(n=>n.type==='route');
     $('fitRoutes').hidden=!routes.length;
@@ -426,6 +537,29 @@ function stationPlanner(api){
       $('groups').replaceChildren(...chips);previousGroups=sig;
     }
     const alerts=F.alerts(group,api.state.alerts||[]);
+    const watch=$('fleetProgress');
+    watch.hidden=!locked;
+    if(locked){
+      const urgent=[...alerts.keys()].sort((a,b)=>alerts.get(a).severity.localeCompare(alerts.get(b).severity));
+      const visible=[...new Set([...urgent,...targetIds])];
+      if(watch.dataset.members!==visible.join()){
+        watch.dataset.members=visible.join();
+        watch.replaceChildren(...visible.map(id=>button('',()=>api.look(id))));
+      }
+      for(const [i,el] of [...watch.children].entries()){
+        const id=visible[i],v=group.find(v=>v.id===id);
+        const task=mission.nodes.find(t=>t.status==='running'&&t.vehicleIds.includes(id));
+        const a=alerts.get(id);
+        el.classList.toggle('amber',!!a);pressed(el,id===api.state.selectedVehicleId);
+        el.textContent=fmt(id)+'　'+(a?a.severity+' '+({battery:'低电量',offline:'失联',link:'链路',video:'视频'}[a.type]||a.type):task?F.names[task.type]+' '+Math.round(v.progressPct)+'%':targetIds.includes(id)?'悬停':'');
+        el.disabled=api.blocked;
+      }
+    }
+    const subset=targetIds.slice(activeBank*4,activeBank*4+4);
+    const split=locked&&adapt&&!api.offline&&api.state.nativeLayout==='quad'&&!api.state.nativeFocusVehicleId&&
+      [2,3].includes(subset.length)&&subset.every((id,i)=>id===api.state.channels[i]&&group.find(v=>v.id===id)?.online&&!group.find(v=>v.id===id)?.videoFrozen)?subset:[];
+    if(split.length&&new URLSearchParams(location.search).has('desk'))$('mode').textContent=split.length+' 路任务';
+    else if(api.state.nativeFocusVehicleId&&api.state.nativeLayout==='quad')$('mode').textContent='四路聚焦';
     for(const b of $('groups').children){
       const n=taskNodes.find(n=>n.id===b.dataset.team),r=mission?.nodes.find(v=>v.id===n.id);
       const warnings=n.vehicleIds.filter(id=>alerts.has(id)).length;
@@ -434,12 +568,14 @@ function stationPlanner(api){
       if(b.textContent!==text)b.textContent=text;
       pressed(b,b.dataset.team===current);
     }
-    $('mapHint').textContent=({draw:current+' · 点击加点 / 拖点调整 / 右键删点',pan:'白圈 上屏 · ✓ 勾选 · 滚轮缩放',box:'拖框选机 · Shift 追加',pick:'点击选机 · Shift 多选 · 双击选附近'})[tool];
-    return {routes,teams,alerts,tool,active:current,expanded,
+    $('mapHint').textContent=bulk?'分组监看 · 组内平均进度 · 点击展开':({draw:current+' · 空白加点，点机换线',pan:'白圈 上屏 · ✓ 勾选 · 滚轮缩放',box:'拖框选机 · Shift 追加',pick:'点击选机 · Shift 多选 · 双击选附近'})[tool];
+    return {routes,teams,alerts,tool,bulk,split,videoState:mission?.status==='paused'?'PAUSED':'LIVE',active:locked?'':current,expanded,
+      quiet:locked||page==='plan'||api.ids.length>7,switchRoute,far:()=>level==='group',
+      moving:mission?.nodes.filter(v=>v.status==='running').flatMap(n=>n.vehicleIds)||[],
       density:$('density').value,pick,edit,expand(ids){expanded=expanded.join()===ids.join()?[]:ids;render();},
       onLevel(next){
         if(level!==next){level=next;$('level').textContent=levels[level];log('level',{action:level});}
       }};
   }
-  return {update,overlaps};
+  return {update,overlaps,live,targets};
 }

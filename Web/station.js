@@ -8,10 +8,11 @@
   const labels={executing:'执行中',paused:'暂停',completed:'完成',pending:'等待',failed:'失败',stopped:'已停止',unknown:'待核实',cancelled:'取消'};
   const titleKey=new URLSearchParams(location.search).get('desk');
   if(titleKey&&/^[a-f0-9]{8}$/.test(titleKey))document.title+=' '+titleKey;
+  const baseTitle=document.title;
   let state,ids=[],members=[],jobs=[],pending=null,connected=false,busy=false,loading=false;
   let tracks={},marks={},lastView='',lastSample=0,lastRead=0,record=null,started=0,archive=[],warn='',resetMap=false;
   let auxiliary=null,subject='',monitored=[],autoFrame=!!titleKey;
-  const archiveKey='swarm.station.history.v1';
+  const archiveKey='swarm.station.history.b1';
   try{archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');if(!Array.isArray(archive))archive=[];}catch{archive=[];}
   const map=stationMap($('terrain'),id=>look(id),kind=>log(kind));
   const focus=()=>state?.selectedVehicleId;
@@ -29,12 +30,19 @@
   function showBanner(text){
     $('banner').hidden=!text;$('banner').textContent=text;
   }
+  let bank=0,bankSize=6;
   function resetGroup(first,count){
     const next=C.cohort(state,first,count);
-    ids=next;members=[...ids];marks={};tracks={};jobs=[];monitored=[];resetMap=true;
+    ids=next;members=$('editor').hidden?[...ids]:[];marks={};tracks={};jobs=[];monitored=[];resetMap=true;
     try{sessionStorage.setItem('station.cohort',JSON.stringify({session:state.sessionId,first,count}));}catch{}
     auxiliary?.close();
-    $('fleet').style.setProperty('--n',count);
+    bank=0;bankSize=count<=7?count:5;
+    $('fleet').style.setProperty('--n',bankSize);
+    $('pages').hidden=count<=7;
+    $('pages').replaceChildren(...Array.from({length:Math.ceil(count/bankSize)},(_,i)=>{
+      const b=document.createElement('button');
+      b.onclick=()=>{bank=i;log('bank',{bank});render();};return b;
+    }));
     $('fleet').replaceChildren(...ids.map(id=>{
       const div=document.createElement('div');div.className='card';div.id='v'+id;
       div.innerHTML='<button class="look"><span class="cardtop"><b></b><span></span></span><span class="metrics"></span><span class="flag"></span></button><button class="pick"></button>';
@@ -169,6 +177,7 @@
   }
   function look(id){
     if(pending||!ids.includes(id))return;
+    bank=Math.floor(ids.indexOf(id)/bankSize);
     operate(async()=>{
       if(view()==='quad'&&state.channels.includes(id)){
         await send('nativeLayout',{layout:'quad',focusVehicleId:id});return;
@@ -265,8 +274,22 @@
         (['pause','resume'].includes(action)&&!C.targets(state,members,action).length);
     }
     $('receipts').disabled=!jobs.length;
+    const ui=planner.update(visible);
+    const warnings=ui.alerts;
+    const assigned=planner.live()?planner.targets():members;
+    const composite=titleKey&&ui.split.length?' [views '+ui.split.length+' '+ui.split.map(i=>'U'+fmt(i)).join(',')+' '+ui.videoState+']':'';
+    if(document.title!==baseTitle+composite)document.title=baseTitle+composite;
+    for(const [i,b] of [...$('pages').children].entries()){
+      const part=visible.slice(i*bankSize,(i+1)*bankSize),alarm=part.filter(v=>warnings.has(v.id));
+      const busyCount=part.filter(v=>['executing','paused'].includes(v.taskStatus)).length;
+      b.textContent=fmt(part[0].id)+'–'+fmt(part.at(-1).id)+'  ✓'+part.filter(v=>assigned.includes(v.id)).length+
+        ' · 任务 '+busyCount+(alarm.length?' · 异常 '+alarm.length:'');
+      b.classList.toggle('amber',!!alarm.length);b.setAttribute('aria-pressed',i===bank);
+    }
     for(const item of visible){
-      const card=$('v'+item.id),picked=members.includes(item.id),mark=marks[item.id];
+      const card=$('v'+item.id),picked=assigned.includes(item.id),mark=marks[item.id];
+      card.querySelector('.pick').disabled=blocked||planner.live();
+      card.hidden=Math.floor(ids.indexOf(item.id)/bankSize)!==bank;
       card.classList.toggle('focus',id===item.id&&!offline);card.classList.toggle('member',picked);
       card.querySelector('.pick').setAttribute('aria-pressed',picked);
       const status=card.querySelector('.cardtop span');
@@ -277,11 +300,10 @@
       const flag=card.querySelector('.flag');
       flag.className='flag '+(mark==='ok'?'done':mark||'');
       const progress=['executing','paused'].includes(item.taskStatus)?Math.round(item.progressPct)+'% · ':'';
-      flag.textContent=progress+(mark==='ok'?'已通过':mark==='review'?'需复查':'未核查');
+      flag.textContent=warnings.has(item.id)?'异常 · '+({battery:'低电量',offline:'失联',link:'链路',video:'视频'}[warnings.get(item.id).type]||warnings.get(item.id).type):progress+(mark==='ok'?'已通过':mark==='review'?'需复查':'未核查');
     }
     const paths=(pending?.action==='inspect'?pending.jobs:monitored).filter(j=>j.points).map(j=>j.points);
-    const ui=planner.update(visible);
-    map.update({frame:state.coordinateFrame,group:visible,focus:id,scope:members,paths,tracks,ui,reset:resetMap});resetMap=false;
+    map.update({frame:state.coordinateFrame,group:visible,focus:id,scope:assigned,paths,tracks,ui,reset:resetMap});resetMap=false;
     if($('details').open&&$('details').dataset.mode==='receipt')showReceipts();
   }
   function preview(action){
@@ -330,7 +352,7 @@
     try{
       if(action==='inspect'){
         // One plan per vehicle avoids stacking the group at a single waypoint.
-        const plans=jobs.map(j=>({...j,planId:'lab-'+crypto.randomUUID()}));
+        const plans=jobs.map(j=>({...j,planId:'capacity-'+crypto.randomUUID()}));
         for(const j of plans){
           const pts=C.inspection(state,vehicle(j.id));
           if(JSON.stringify(pts)!==JSON.stringify(j.points))throw Error('机位已变化，请重新预览。');
@@ -440,7 +462,7 @@
     if(record){finish('submitted');return;}
     if(frozen())return;
     marks={};started=performance.now();lastSample=-1000;lastView='';
-    record={version:1,source:state.source,sessionId:state.sessionId,id:new Date().toISOString(),subject,
+    record={version:2,variant:'B',source:state.source,sessionId:state.sessionId,id:new Date().toISOString(),subject,
       ids:[...ids],screen:[innerWidth,innerHeight],events:[],samples:[]};
     log('start');monitor();sample();render();
     message('记录中 · 核查标记已清空，结束记录不停止飞行。');
@@ -450,9 +472,13 @@
   window.addEventListener('beforeunload',e=>{if(record){e.preventDefault();e.returnValue=true;}});
   addEventListener('keydown',e=>{
     if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select')||document.querySelector('dialog[open]'))return;
-    if(/^[1-7]$/.test(e.key)&&ids[Number(e.key)-1])look(ids[Number(e.key)-1]);
+    if(/^[1-7]$/.test(e.key)&&Number(e.key)<=bankSize)look(ids[bank*bankSize+Number(e.key)-1]);
   });
-  const planner=stationPlanner({$,setMembers,render,log,operate,send,refresh,setView,
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('button,canvas,select');
+    if(el)log('interaction',{action:el.id||el.dataset.page||el.dataset.tool||el.className||el.tagName});
+  },true);
+  const planner=stationPlanner({$,setMembers,render,log,operate,send,refresh,setView,look,
     get state(){return state;},get ids(){return ids;},get members(){return members;},
     get blocked(){return frozen()||busy||!!pending;},get offline(){return frozen();}});
   render();

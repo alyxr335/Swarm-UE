@@ -98,5 +98,99 @@
     }
     return result;
   }
-  return {names,ranges,fields,color,create,issue,topology,encode,level,point,alerts,clusters};
+  // A join inherits the nearest non-empty scope on each incoming path.
+  function upstream(nodes,parents){
+    const seen=new Set(),ids=new Set();
+    function visit(id){
+      if(seen.has(id))return;
+      seen.add(id);
+      const n=nodes.find(v=>v.id===id);
+      if(!n)return;
+      if(n.vehicleIds.length)n.vehicleIds.forEach(v=>ids.add(v));
+      else n.dependsOn.forEach(visit);
+    }
+    parents.forEach(visit);return [...ids].sort((a,b)=>Number(a)-Number(b));
+  }
+  function sync(nodes){
+    const {depth,before}=topology(nodes);
+    for(const n of [...nodes].sort((a,b)=>depth.get(a.id)-depth.get(b.id))){
+      if(n.inherit)n.vehicleIds=upstream(nodes,n.serialHome?[...before.get(n.id)]:n.dependsOn);
+    }
+  }
+  function compose(source,kind,seq,ids){
+    if(!source.length||source.some(n=>n.type!=='route'||n.dependsOn.length))
+      throw Error('模板适用于尚未连线的独立航线，现有编排已保留');
+    const nodes=structuredClone(source),routes=nodes.slice(),last=routes.at(-1);
+    function append(type,parents){
+      const n=create(type,++seq,[]);
+      n.dependsOn=parents;n.inherit=type!=='wait';nodes.push(n);return n;
+    }
+    if(kind==='independent')routes.forEach(n=>append('returnHome',[n.id]));
+    else if(kind==='serial'){
+      routes.slice(1).forEach((n,i)=>n.dependsOn=[routes[i].id]);
+      const home=append('returnHome',[last.id]);
+      home.serialHome=true;
+    }else if(kind==='join'){
+      const wait=append('wait',routes.map(n=>n.id));
+      append('returnHome',[wait.id]);
+    }else throw Error('未知模板');
+    sync(nodes);
+    const error=issue(nodes,ids);if(error)throw Error(error);
+    return {nodes,seq};
+  }
+  function differences(nodes){
+    return nodes.filter(n=>n.type!=='wait'&&n.type!=='route'&&n.dependsOn.length).flatMap(n=>{
+      const parents=n.type==='returnHome'&&n.serialHome?[...topology(nodes).before.get(n.id)]:n.dependsOn;
+      const absent=upstream(nodes,parents).filter(id=>!n.vehicleIds.includes(id));
+      return absent.length?[n.id+' '+names[n.type]+' 未包含前序 U'+absent.join('、U')]:[];
+    });
+  }
+  function reviewSummary(nodes){
+    const routes=nodes.filter(n=>n.type==='route'),home=nodes.at(-1),wait=nodes.at(-2);
+    const ids=new Set(routes.flatMap(n=>n.vehicleIds));
+    const shared=routes.filter(n=>n.vehicleIds.length>1).length;
+    const join=routes.length>0&&routes.length+2===nodes.length&&routes.every(n=>!n.dependsOn.length)&&
+      wait.type==='wait'&&wait.dependsOn.length===routes.length&&routes.every(n=>wait.dependsOn.includes(n.id))&&
+      home.type==='returnHome'&&home.dependsOn.length===1&&home.dependsOn[0]===wait.id&&
+      home.vehicleIds.length===ids.size&&home.vehicleIds.every(id=>ids.has(id));
+    const summary=join?routes.length+' 条并行航线 → 全部完成后等待 '+wait.waitSeconds+' 秒 → '+ids.size+' 架共同返航':
+      nodes.length+' 个节点 · '+routes.length+' 条航线 · 按绑定执行';
+    return summary+(shared?' · '+shared+' 条航线由多机共用航点':'');
+  }
+  function stage(nodes,m){
+    if(!m)return '';
+    const doing=m.nodes.filter(n=>n.status==='running');
+    const pending=m.nodes.find(n=>n.status==='pending'&&n.type==='wait');
+    if(m.status==='completed')return '全部完成 · '+new Set(nodes.flatMap(n=>n.vehicleIds)).size+' 架';
+    if(m.status==='failed')return '失败 · '+(m.nodes.find(n=>n.status==='failed')?.id||'请核查');
+    if(!doing.length)return '';
+    const state=m.status==='paused'?'暂停':'执行';
+    const wait=doing.find(n=>n.type==='wait');
+    if(wait)return state+' · 等待 '+Math.ceil(wait.waitRemaining??wait.waitSeconds)+' 秒';
+    const peers=pending?.dependsOn.map(id=>m.nodes.find(n=>n.id===id))||[];
+    const left=peers.filter(n=>n.status!=='completed');
+    if(left.length&&left.length<peers.length)return state+' · 等 '+left.slice(0,3).map(n=>'U'+n.vehicleIds.join('/')).join('、')+(left.length>3?' 等 '+left.length+' 组':'');
+    const min=Math.min(...doing.map(n=>Math.round(n.progressPct||0)));
+    const max=Math.max(...doing.map(n=>Math.round(n.progressPct||0)));
+    return state+' · '+[...new Set(doing.map(n=>names[n.type]))].join('/')+' '+(min===max?min:min+'–'+max)+'%';
+  }
+  // Copy the drawn pattern in local map coordinates, preserving relative AGL.
+  function replicate(source,seq,fleet,ids){
+    if(source.length!==1||source[0].type!=='route'||source[0].vehicleIds.length!==1||
+      source[0].points.length<2||source[0].dependsOn.length)throw Error('先用一架飞机画一条独立样线');
+    const sample=source[0],base=fleet.find(v=>v.id===sample.vehicleIds[0]);
+    if(!base||!ids.includes(base.id)||ids.length<2)throw Error('样线和目标须包含至少两架');
+    const nodes=structuredClone(source);
+    for(const id of ids){
+      const v=fleet.find(v=>v.id===id);
+      if(!v?.online||v.flightState!=='hover'||v.taskStatus==='paused')throw Error('U'+id+' 未在线悬停，请先核对机组');
+      if(id===base.id)continue;
+      const aglM=Math.round(sample.aglM+v.aglM-base.aglM);
+      const points=sample.points.map(p=>({mapX:p.mapX+v.mapX-base.mapX,mapY:p.mapY+v.mapY-base.mapY,aglM}));
+      nodes.push({...sample,id:'N'+(++seq),vehicleIds:[id],points,aglM});
+    }
+    const error=issue(nodes,ids);if(error)throw Error(error);
+    return {nodes,seq};
+  }
+  return {names,ranges,fields,color,create,issue,topology,encode,level,point,alerts,clusters,upstream,sync,compose,differences,stage,replicate,reviewSummary};
 });

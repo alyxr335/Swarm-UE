@@ -52,7 +52,7 @@ function stationMap(canvas,choose,trace){
     }
     const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
     centre={x:x+dx/2+20,y:y+dy/2+12};
-    scale=clamp(Math.min((w-80)/(dx+128),(h-80)/(dy+110)),.025,6);paint();
+    scale=clamp(Math.min((w-80)/(dx+128),(h-(group.length>7?114:80))/(dy+110)),.025,6);paint();
   }
   function paint(){
     if(!centre||!frame||!w||!h)return;
@@ -77,12 +77,16 @@ function stationMap(canvas,choose,trace){
     ui.onLevel(level);
     const xy=p=>project((p.mapX/1600-.5)*frame.widthM,(.5-p.mapY/1067)*frame.heightM);
     const far=level==='group',near=level==='vehicle';
+    const compact=ui.bulk&&!near;
     const active=ui.routes.find(n=>n.id===ui.active);
     handles=[];
     for(const p of paths)line(p.map(xy),'#ffd28b',2,[6,5]);
     const drawn=new Set();
     for(const n of [...ui.routes].sort((a,b)=>Number(a===active)-Number(b===active))){
-      const selected=n===active,clr=F.color(n.id);
+      const selected=n===active&&!far,clr=F.color(n.id);
+      const secondary=compact&&!selected&&!n.vehicleIds.includes(focus)&&!n.vehicleIds.some(id=>ui.alerts.has(id));
+      const muted=secondary||ui.quiet&&!selected&&!n.vehicleIds.includes(focus)&&n.status!=='running';
+      ctx.globalAlpha=muted?.36:1;
       const pts=n.points.map(xy);
       if(selected&&ui.tool==='draw')handles=pts;
       if(selected&&drag?.mode==='move')pts[drag.index]=[drag.u,drag.v];
@@ -106,7 +110,7 @@ function stationMap(canvas,choose,trace){
         }
       }
       pts.forEach(([x,y],i)=>{
-        if(!selected&&far&&i!==pts.length-1)return;
+        if(far||muted)return;
         const label=selected||i===pts.length-1;
         dot(x,y,label?10:4,'#0c222b',clr);
         if(label){
@@ -115,23 +119,28 @@ function stationMap(canvas,choose,trace){
         }
       });
     }
+    ctx.globalAlpha=1;
     const items=group.map(v=>{
       const [x,y]=project(v.xM,v.yM),team=ui.teams[v.id];
-      if(near||v.id===focus||ui.alerts.has(v.id)||active?.vehicleIds.includes(v.id))
+      if((near&&!ui.quiet)||!compact&&ui.moving.includes(v.id)||v.id===focus||ui.alerts.has(v.id)||active?.vehicleIds.includes(v.id))
         line((tracks[v.id]||[]).map(p=>project(...p)),team?F.color(team):'#8ffff9a6',2);
-      return {...v,x,y,parent:team?'任务群':'待命',team:team||v.squadId||'待命'};
+      return {...v,x,y,parent:team?'任务群':'待命',team:compact&&team?('组 '+(1+Math.floor(group.indexOf(v)/5))):team||v.squadId||'待命'};
     });
     const seen=new Set(),markers=[];
-    const reserved=[...items.map(v=>[v.x,v.y,23,23]),...handles.map(([x,y])=>[x,y,14,14])];
+    const reserved=[...items.filter(v=>!compact||v.id===focus||ui.alerts.has(v.id)).map(v=>[v.x,v.y,23,23]),...handles.map(([x,y])=>[x,y,14,14])];
     function labelAt(x,y,text,clr,size,offset){
       ctx.font='bold '+size+'px "Segoe UI","Microsoft YaHei"';
       const width=ctx.measureText(text).width/2+9;
       const opts=[[0,offset],[width+26,0],[-width-26,0],[0,-offset],[width+22,28],[-width-22,28],
-        [width+22,-28],[-width-22,-28],[0,offset*2],[0,-offset*2]];
+        [width+22,-28],[-width-22,-28],[0,offset*2],[0,-offset*2],
+        [width+46,0],[-width-46,0],[width+46,-44],[-width-46,-44],[width+46,44],[-width-46,44]];
+      if(compact)for(const dx of [width+85,width+125,width+165])for(const dy of [0,35,-35]){
+        opts.push([dx,dy],[-dx,dy]);
+      }
       let pos;
       for(const [dx,dy] of opts){
         const u=x+dx,v=y+dy;
-        if(u<width||u>w-width||v<13||v>h-13||(u<540&&v<65))continue;
+        if(u<width||u>w-width||v<13||v>h-20||(u<540&&v<65))continue;
         if(!reserved.some(([a,b,c,d])=>Math.abs(u-a)<width+c&&Math.abs(v-b)<12+d)){
           pos=[u,v];break;
         }
@@ -167,7 +176,7 @@ function stationMap(canvas,choose,trace){
       dot(x,y,r,chosen?'#103d39':'#122530',clr);
       ctx.font='bold 14px Consolas';ctx.fillStyle=clr;ctx.fillText(v.id.padStart(2,'0'),x,y+5);
       if(chosen){dot(x+r-3,y-r+3,7,'#64edd1');line([[x+r-7,y-r+3],[x+r-4,y-r+6],[x+r+1,y-r]],'#103533',2);}
-      if(alert||near){
+      if(alert||near&&(!ui.quiet||v.id===focus||active?.vehicleIds.includes(v.id))){
         const kind=({offline:'失联 · 末位未知',battery:'电量',link:'链路',video:'视频'})[alert?.type]||alert?.type;
         const label=alert?alert.severity+' '+kind:(ui.teams[v.id]?v.team+' · ':'')+Math.round(v.batteryPct)+'% '+Math.round(v.aglM)+' m';
         labelAt(x,y,label,alert?'#ffae86':'#e1edf6',12,r+20);
@@ -180,16 +189,20 @@ function stationMap(canvas,choose,trace){
       const xs=list.map(v=>v.x),ys=list.map(v=>v.y);
       const x=xs.reduce((a,b)=>a+b)/list.length,y=ys.reduce((a,b)=>a+b)/list.length;
       const r=Math.max(...list.map(v=>Math.hypot(x-v.x,y-v.y)))+15;
-      const clr=far?'#80e8ff':F.color(key);
+      const clr=compact?'#80e8ff':far?'#80e8ff':F.color(key);
       ctx.setLineDash([5,5]);dot(x,y,r,clr+'10',clr+'68');ctx.setLineDash([]);
       const warns=list.map(v=>ui.alerts.get(v.id)).filter(Boolean).sort((a,b)=>a.severity.localeCompare(b.severity));
       const count=list.filter(v=>scope.includes(v.id)).length;
-      const label=key+' ×'+list.length+(count?'  ✓'+count:'')+(warns.length?'  '+warns[0].severity+' !'+warns.length:'');
+      // The same five-member bank can span two distant parts of the map.
+      const ids=list.map(v=>Number(v.id)).sort((a,b)=>a-b);
+      const range=ids.at(-1)-ids[0]===ids.length-1?ids[0]+'–'+ids.at(-1):ids.join('/');
+      const caption=compact&&!far?'U'+range:key+' ×'+list.length;
+      const label=caption+(compact?' · '+Math.round(list.reduce((s,v)=>s+(v.progressPct||0),0)/list.length)+'%':count?'  ✓'+count:'')+(warns.length?'  '+warns[0].severity+' !'+warns.length:'');
       const tagHit=labelAt(x,y,label,warns.length?'#ffb684':clr,14,-40);
       hits.push({x,y,r:18,ids:list.map(v=>v.id)},{...tagHit,r:19,ids:list.map(v=>v.id)});
     }
     for(const s of sets)if(s.items.length===1)single(s.items[0]);
-    for(const v of items)if(ui.alerts.has(v.id)||v.id===focus||ui.expanded.includes(v.id))single(v,true);
+    for(const v of items)if(ui.alerts.has(v.id)||v.id===focus||(!far&&ui.expanded.includes(v.id)))single(v,true);
     // Keep editable points above telemetry at the same position.
     handles.forEach(([x,y],i)=>{
       dot(x,y,10,'#0c222b',F.color(active.id));ctx.fillStyle=F.color(active.id);ctx.font='bold 12px Consolas';ctx.fillText(i+1,x,y+4);
@@ -219,7 +232,7 @@ function stationMap(canvas,choose,trace){
   canvas.onpointerdown=e=>{
     if(!centre||drag||e.button===2)return;
     const index=handle(e),x=e.offsetX,y=e.offsetY;
-    const mode=e.button===1?'pan':index>=0?'move':ui.tool;
+    const mode=e.button===1?'pan':ui.tool==='draw'&&hit(x,y)?'switch':index>=0?'move':ui.tool;
     canvas.setPointerCapture(e.pointerId);
     drag={x,y,u:x,v:y,start:{...centre},id:e.pointerId,mode,index,hit:hit(x,y),active:ui.active};
     if(['pan','pick'].includes(mode))timer=setTimeout(()=>{
@@ -248,6 +261,8 @@ function stationMap(canvas,choose,trace){
       });
       ui.pick(list.map(v=>v.id),e.shiftKey?'add':'replace');return;
     }
+    if(d.mode==='switch'&&!d.moved){if(d.hit.ids.length>1||ui.far())zoom(2,x,y);else ui.switchRoute(d.hit.ids);return;}
+    if(d.mode==='draw'&&!d.moved&&ui.far()){zoom(2,x,y);return;}
     if(d.mode==='move'||(d.mode==='draw'&&!d.moved)){
       if(d.active===ui.active&&(d.mode!=='move'||d.moved))
         ui.edit(d.mode,d.index,centre.x+(x-w/2)/scale,centre.y-(y-h/2)/scale);
@@ -264,7 +279,7 @@ function stationMap(canvas,choose,trace){
     lastTap={ids:ids.join(),time:now};
     if(e.shiftKey||e.ctrlKey||e.metaKey)ui.pick(ids,'toggle');
     else if(d.mode==='pick')ui.pick(ids,'replace');
-    else if(ids.length>1)ui.expand(ids);
+    else if(ids.length>1){ui.expand(ids);zoom(2,x,y);}
     else choose(ids[0]);
   };
   canvas.onpointercancel=()=>{clearTimeout(timer);drag=null;paint();};

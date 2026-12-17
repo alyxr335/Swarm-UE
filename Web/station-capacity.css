@@ -1,0 +1,46 @@
+/* Capacity condition B */
+#bindingNote{color:var(--amber);font-size:13px}
+#properties .bar{flex-wrap:wrap}
+#properties .bar>span{flex:1 1 90px}
+#properties .bar>button{flex:0 0 auto}
+#selection{font-size:13px}
+#chosen{white-space:nowrap;color:var(--mint)}
+#finishLine{color:var(--mint)}
+#fleetProgress{display:grid;grid-template-columns:1fr 1fr;gap:5px;overflow:auto;min-height:80px}
+#fleetProgress button{font-size:13px;padding:4px;min-height:32px;align-self:start}
+#fleetProgress button.amber{border-color:var(--amber)}
+.card.member .pick:disabled{opacity:1}
+#context,#missionStatus{white-space:nowrap}
+#missionStatus{font-size:14px}
+#pages{display:flex;gap:6px;margin-bottom:5px}
+#pages button,.strip button{padding:3px 10px;min-height:29px;font-size:13px}
+#pages button{flex:1}
+#stopFlow{margin-left:10px;border-color:#936746}
+#toggleRun{background:#72e8ce;color:#072d28;font-weight:700}
+#toggleRun:hover:enabled{background:#aeffef}
+#reviewFlow{width:min(880px,94vw);padding:16px 20px}
+#reviewBody{display:flex;gap:14px;margin-top:10px;align-items:center}
+#routePreview{width:38%;background:#081a25;border-radius:6px}
+#reviewList{flex:1;max-height:40vh}
+#reviewList p{color:#deedf6;font-size:14px;padding:6px 8px;background:#172c3b;margin-bottom:4px}
+#reviewText{margin:6px 0;color:var(--amber);font-size:14px}
+#upperChoice{display:flex;align-items:center;gap:14px}
+#upper{margin:0;width:auto;flex:1;min-height:32px;padding:4px}
+#linkHint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#template{color:var(--mint);max-width:180px;padding:4px;min-height:32px;font-size:14px}
+#groups button{min-width:max-content}
+#groups{scrollbar-width:thin}
+#board .bar{min-width:0}
+#taskDock{z-index:1}
+@media(max-width:1180px){#fps,#context,#linkHint{display:none}}
+@media(max-height:600px){
+  body{grid-template-rows:auto minmax(255px,1fr) auto}
+  #liveTools{gap:4px}
+  #liveTools button{min-height:30px;padding-block:2px}
+  #liveTools .check{padding-bottom:4px}
+  #taskDock button{min-height:31px;font-size:13px}
+  #properties{font-size:13px}
+  #properties input{min-height:27px}
+  #editor{gap:4px}
+  #editor .bar button,#editor .bar select{padding-inline:6px}
+}

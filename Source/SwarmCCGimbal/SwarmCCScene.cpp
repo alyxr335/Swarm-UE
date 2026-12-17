@@ -705,7 +705,11 @@ void ASwarmCCScene::DrawPlans()
     UMaterialInterface* OverlayMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineDebugMaterials/VertexColorMaterial.VertexColorMaterial"));
     for(const auto& Entry:Plans)
     {
-        const auto& P=Entry.Value;bool Draft=P->GetStringField(TEXT("phase"))==TEXT("draft");FLinearColor Color=Draft?FLinearColor(1.f,.72f,.08f):FLinearColor(.05f,1.f,.64f);
+        const auto& P=Entry.Value;
+        // Capacity station keeps the route geometry on the lower map. Do not
+        // rasterize a world-space ribbon through the observation camera.
+        if(P->GetStringField(TEXT("planId")).StartsWith(TEXT("capacity-")))continue;
+        bool Draft=P->GetStringField(TEXT("phase"))==TEXT("draft");FLinearColor Color=Draft?FLinearColor(1.f,.72f,.08f):FLinearColor(.05f,1.f,.64f);
         const auto& Points=P->GetArrayField(TEXT("points"));const auto& Polygon=P->GetArrayField(TEXT("polygon"));
         TArray<FVector> Vertices,Normals;TArray<FVector2D> UV;TArray<int32> Triangles;TArray<FLinearColor> Colors;TArray<FProcMeshTangent> Tangents;
         auto Pt=[&](const TSharedPtr<FJsonValue>& V,bool Route){auto J=V->AsObject();return MapPoint(J->GetNumberField(TEXT("mapX")),J->GetNumberField(TEXT("mapY")),Route?J->GetNumberField(TEXT("aglM")):8.);};

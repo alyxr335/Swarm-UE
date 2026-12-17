@@ -67,7 +67,7 @@ const read=async()=>C.validate(await (await fetch(C.origin+'/api/state')).json()
     await p.waitForTimeout(550);
     await click('#receipts');assert.equal(await p.locator('#content .entry').count(),6);await click('#details [data-close]');
     await click('#record');await p.waitForSelector('#details[open]');
-    const rec=await p.evaluate(()=>JSON.parse(localStorage.getItem('swarm.station.history.v1')).at(-1));
+    const rec=await p.evaluate(()=>JSON.parse(localStorage.getItem('swarm.station.history.b1')).at(-1));
     assert.equal(rec.subject,'TEST');assert.equal(rec.stats.operations,5);assert.equal(rec.stats.cancels,1);
     assert.equal(rec.marks['2'],'ok');assert.equal(rec.marks['3'],'review');
     assert.equal(rec.latest.length,6);

@@ -6,12 +6,13 @@
 <link rel="icon" href="data:,"><title>SwarmCC · 双屏操作台</title>
 <link rel="stylesheet" href="station.css">
 <link rel="stylesheet" href="station-planner.css">
+<link rel="stylesheet" href="station-capacity.css">
 <script defer src="station-flow.js"></script><script defer src="station-planner.js"></script>
 <script defer src="station-core.js"></script><script defer src="station-map.js"></script><script defer src="station-monitor.js"></script><script defer src="station.js"></script>
 </head><body>
 <header>
   <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M7 7l18 18M25 7L7 25"/><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/></svg>
-  <h1>SwarmCC <em>Lab</em></h1><span id="health">连接 UE…</span><span id="fps"></span>
+  <h1>SwarmCC <em>Lab B</em></h1><span id="health">连接 UE…</span><span id="fps"></span>
   <nav><button data-page="live">实时态势</button><button data-page="plan">航线规划</button><button data-page="graph">任务图</button></nav>
   <span class="space"></span>
   <button id="setup">实验设置</button><button id="record">开始记录</button>
@@ -24,12 +25,12 @@
       <select id="density" aria-label="地图信息密度"><option value="auto">自动分级</option><option value="group">任务群</option><option value="squad">分队</option><option value="vehicle">单机</option></select>
       <b id="level"></b><span id="count"></span>
       <button data-tool="pan">查看</button><button data-tool="pick">点选</button><button data-tool="box">框选</button><button data-tool="draw">画线</button>
-      <button id="picker">更多选机</button>
+      <button id="picker">更多选机</button><button id="finishLine" hidden>完成画线</button>
     </div>
     <div class="zoom"><button id="fit" title="定位机群">◎</button><button id="fitRoutes" title="显示完整航线" hidden>全线</button><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button></div>
     <div class="legend"><span id="mapHint"></span><div id="groups"></div></div>
     <section id="board" hidden>
-      <div class="bar"><strong>任务编排</strong><button id="layout">整理布局</button><button id="smaller">−</button><button id="larger">＋</button><span id="linkHint"></span></div>
+      <div class="bar"><strong>任务编排</strong><select id="template" aria-label="编排模板"><option value="">批量编排</option><option value="join">全部完成 → 等待 3 秒 → 共同返航</option><option value="independent">各自完成 → 各自返航</option><option value="serial">按航线顺序执行 → 共同返航</option></select><button id="layout">整理布局</button><button id="smaller">−</button><button id="larger">＋</button><span id="linkHint"></span></div>
       <div id="scroll"><div id="bounds"><div id="stage"><svg id="edges"></svg><div id="nodes"></div></div></div></div>
     </section>
     <div id="banner" role="status" hidden></div>
@@ -53,28 +54,33 @@
       <button id="receipts">逐机回执</button>
     </div>
     <div id="report" aria-live="polite"></div>
+    <div id="fleetProgress" hidden></div>
   </aside>
   <aside id="editor" hidden>
     <div class="bar"><select id="nodeList" aria-label="当前节点"></select><button id="addRoute" class="main">＋ 航线</button><select id="addType" aria-label="添加任务节点"><option value="">＋ 节点</option><option value="wait">等待</option><option value="hover">悬停</option><option value="returnHome">返航</option><option value="gimbal">云台</option></select></div>
     <div id="selection" class="bar"><button id="chooseGroup">选机</button><span id="chosen"></span><button id="clearPicks">清空</button><button id="justFocus">只选焦点</button></div>
+    <div id="bindingNote" hidden></div>
     <div id="properties"></div>
     <div id="taskDock">
       <div id="note" role="status"></div>
-      <div class="bar"><button id="switchPage"></button><button id="publish">校验并发布</button><button class="main" id="dispatch">派发</button><button id="toggleRun"></button><button class="amber" id="stopFlow">终止任务</button></div>
+      <div class="bar"><button id="switchPage"></button><button id="publish">仅发布</button><button class="main" id="dispatch">核对派发</button></div>
     </div>
   </aside>
 </main>
 <footer>
-  <div class="strip"><b id="stripName">参与机组</b><span>点机号看上屏 · 勾选任务对象</span><button id="missionStatus" hidden></button><span class="space"></span><span id="checked"></span></div>
+  <div class="strip"><b id="stripName">参与机组</b><span id="context">点机号看上屏 · 勾选任务对象</span><button id="missionStatus" hidden></button><span class="space"></span><span id="checked"></span>
+    <button id="watch" hidden>任务监看</button><button id="toggleRun" hidden></button><button class="amber" id="stopFlow" hidden>终止整图</button>
+  </div>
+  <div id="pages" hidden></div>
   <div id="fleet"></div>
 </footer>
 <dialog id="pickDialog"><h2>选机轮盘</h2><div id="wheel"></div><p id="pickHint"></p><div class="line"><button id="saveSet">收藏当前勾选</button><button data-close>完成</button></div></dialog>
-<dialog id="reviewFlow"><h2 id="reviewTitle"></h2><div id="reviewList"></div><label id="upperChoice">执行时上屏<select id="upper"></select></label><p id="reviewText"></p><div class="line"><button data-close>取消</button><button id="acceptFlow" class="main"></button></div></dialog>
+<dialog id="reviewFlow"><h2 id="reviewTitle"></h2><div id="reviewBody"><canvas id="routePreview" width="360" height="238"></canvas><div id="reviewList"></div></div><label id="upperChoice">执行时上屏<select id="upper"></select></label><p id="reviewText"></p><div class="line"><button data-close>取消</button><button id="acceptFlow" class="main"></button></div></dialog>
 <dialog id="settings"><form method="dialog" id="config">
   <h2>实验设置</h2><p>选择本轮参与的连续编号，其他 UE 仿真机仍保留在场景中。</p>
   <label>匿名编号（选填）<input id="subject" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,23}" placeholder="如 P01"></label>
   <div class="line"><label>首架编号<input id="first" type="number" min="1" value="1" required></label>
-  <label>参与数量<select id="size"><option>5</option><option selected>6</option><option>7</option></select></label></div>
+  <label>参与数量<select id="size"><option>5</option><option selected>6</option><option>7</option><option>10</option><option>15</option><option>20</option></select></label></div>
   <p id="setupNote">切组会清空本页核查标记，不会终止原组的任务。</p>
   <div class="line"><button type="button" data-close>取消</button><button class="main" id="apply">应用并总览</button></div>
 </form></dialog>
@@ -83,8 +89,8 @@
 </dialog>
 <dialog id="details"><h2 id="title"></h2><section id="content"></section><button data-close>关闭</button></dialog>
 <dialog id="guide"><h2>双屏巡检 · 第一次试跑</h2>
-  <p>自定义任务请进「航线规划」。点选一架，点「＋ 航线」，在地图上点至少两个航点，拖点调整，右键删点。再点「点选」换一架，另建一条。新航线默认并行，改勾选不改变已有节点。</p>
-  <p>进「任务图」，从右端口连到另一节点左端口，或在右侧勾前序。新增等待等动作默认接在当前节点后。整理布局后校验并发布，派发前核对范围。运行时点底部机号切上屏，点任务状态回到图中暂停或终止。</p>
+  <p>自定义任务请进「航线规划」。点选一架，点「＋ 航线」，在地图上点至少两个航点，拖点调整，右键删点。直接点另一个机号换线，点「完成画线」退出。新航线默认并行，改勾选不改变已有节点。</p>
+  <p>进「任务图」，从右端口连到另一节点左端口，或在右侧勾前序。新增等待等动作默认接在当前节点后。批量编排可将独立航线汇合返航。动作默认继承前序成员，点「改用勾选」可手动指定。核对派发会先在 UE 保存，确认后才执行。运行时底栏可暂停或终止整图，点机号切换镜头。超过七架时按五架分页，数字键对应当前页。</p>
   <p>滚轮缩放自动切换任务群、分队、单机。查看模式点群展开，双击机号选附近成员，长按拖动框选，Shift 可追加。白圈指上屏焦点，勾号指选机，路线颜色对应节点。</p>
   <p>上屏使用原生 UE 窗口，下屏使用本操作台。单屏可将两个窗口上下排列。请保持 UE 运行。</p>
   <ol>

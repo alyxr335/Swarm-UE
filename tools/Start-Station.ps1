@@ -1,4 +1,4 @@
-param([string]$PackageRoot, [switch]$SyncOnly, [switch]$NoArrange)
+param([string]$PackageRoot, [switch]$SyncOnly, [switch]$NoArrange, [switch]$Control)
 $ErrorActionPreference='Stop'
 $source=Split-Path -Parent $PSScriptRoot
 if (!$PackageRoot) {
@@ -14,6 +14,8 @@ if (!(Test-Path -LiteralPath $demo) -or !(Test-Path -LiteralPath (Join-Path $web
 # Add only Lab pages, never modify the packaged workbench or user-edited files.
 $files=@('station.html','station.css','station-core.js','station-map.js','station-monitor.js','station.js',
     'station-planner.css','station-flow.js','station-planner.js',
+    'station-a.html','station-a.css','station-a-core.js','station-a-map.js','station-a-monitor.js','station-a.js',
+    'station-a-planner.css','station-a-flow.js','station-a-planner.js','station-capacity.css',
     'study.html','study.css','study-model.js','study-import.js','study-scene.js','study.js')
 $manifest=Join-Path $web 'station-lab-hashes.json'
 $previous=if(Test-Path -LiteralPath $manifest){Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json}
@@ -37,7 +39,8 @@ if($SyncOnly){return}
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $demo -NoBrowser
 if($LASTEXITCODE){throw 'UE startup failed. See the package log.'}
 $key=[Guid]::NewGuid().ToString('N').Substring(0,8)
-$url="http://127.0.0.1:8765/station.html?desk=$key"
+$page=if($Control){'station-a'}else{'station'}
+$url="http://127.0.0.1:8765/$page.html?desk=$key"
 $browser=@("$env:ProgramFiles\Google\Chrome\Application\chrome.exe","${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") |
     Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
 if(!$browser){Start-Process $url;return}
@@ -103,4 +106,8 @@ public static class StationLayout {
     # Place the two displays together without pinning them above other apps.
     [void][StationLayout]::SetWindowPos($lower,[IntPtr]::Zero,0,0,0,0,19)
     [void][StationLayout]::SetWindowPos($ue.MainWindowHandle,$lower,0,0,0,0,19)
+    if(!$Control){
+        $display=Join-Path $PSScriptRoot 'Station-Display.ps1'
+        Start-Process -FilePath powershell.exe -WindowStyle Hidden -ArgumentList @('-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',('"' + $display + '"'),$ue.MainWindowHandle.ToInt64(),$lower.ToInt64(),$key)
+    }
 }catch{Write-Warning $_.Exception.Message}

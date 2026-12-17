@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>SwarmCC Lab 04 · 从两架到二十架</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#0b1823;color:#d4e4ed;font:17px/1.8 "Microsoft YaHei",sans-serif;max-width:1160px;margin:auto;padding:5vw 3vw}
+h1,h2{color:#fff;line-height:1.3}h1{font-size:clamp(35px,5vw,68px);margin:.35em 0}
+small,a,b{color:#68eace}small{font:600 15px Consolas;letter-spacing:2px}
+section,header{border-bottom:1px solid #354854;padding-bottom:28px;margin-bottom:34px}
+.stats{display:flex;flex-wrap:wrap;gap:6%;margin:14px 0}.stats b{display:block;font-size:34px}p{max-width:920px}
+figure{margin:18px 0}figcaption{color:#a9c1cd;font-size:15px}
+img{width:100%;border-radius:7px;border:1px solid #466676;display:block}
+button{background:#193041;color:#e2f4fa;border:1px solid #3c596d;padding:6px 16px;font:inherit;border-radius:5px;cursor:pointer;margin:4px 4px 4px 0}
+button[aria-pressed=true]{background:#68eace;color:#092323}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #314355;padding:8px}em{color:#ffbd76;font-style:normal}
+</style></head><body>
+<header><small>SWARMCC LAB　/　DESIGN NOTES　04</small><h1>从两架到二十架</h1>
+<p>熟练操作者的关键负担在于同时追踪多条任务，发现例外，及时恢复被打断的工作。本轮保留 A 版，B 版把重复操作交给批量编排，把注意力留给异常和进度差异。</p>
+<div class="stats"><div><b>19 → 13</b>进入规划到确认派发</div><div><b>25 → 17</b>完整回放操作数</div><div><b>5 → 3</b>下屏页面切换</div></div>
+<em>上述是两机脚本回放的界面操作计数。20 架是独立的系统运行试验，人的可靠操作上限仍待测量。</em></header>
+<section><small>01　/　A · B</small><h2>同一任务，两版操作</h2>
+<p>在 6 架机组中，01、02 各画两个航点，各自巡检，等待两条线都完成后再等 3 秒，共同返航。中途暂停、聚焦 02、回实时态势、继续并回地图。下图由本轮测试截取，选择步骤可对照同一阶段。</p>
+<nav id="steps"></nav>
+<figure><img id="a" alt="A 版对照"><figcaption id="noteA"></figcaption></figure>
+<figure><img id="b" alt="B 版优化"><figcaption id="noteB"></figcaption></figure>
+<table><tr><th>记录范围</th><th>A　对照</th><th>B　优化</th></tr>
+<tr><td>进入规划至确认派发</td><td>16 点击 + 3 选择</td><td>12 点击 + 1 选择</td></tr>
+<tr><td>整段任务</td><td>22 点击 + 3 选择</td><td>16 点击 + 1 选择</td></tr>
+<tr><td>任务完成</td><td>4 / 4</td><td>4 / 4</td></tr></table>
+<p>同一台电脑、同一 UE 本地仿真、1366 × 530 下屏。用 Chrome 自动操作真实网页控件，固定初始焦点与地图后开始计数。一次 click 和一次下拉值变更各计 1 个操作，页面切换已包含在点击中。未计指针移动、等待或视觉搜索。航点按同一相对目标绘制，允许不足约 2.4 米的栅格取整偏差。A 用前序快捷键勾选和手工绑定，B 用组合模板。两次均检查真实位置改变、四路原生帧更新、等待顺序及返航误差，没有以脚本耗时替代人类反应时间。</p></section>
+<section><small>02　/　SCALE</small><h2>20 架同时执行时，先看到谁需要关注</h2>
+<figure><img src="capacity-planning.png" alt="二十条航线的派发预览"><figcaption>左边检查航线的空间分布，右边核对单条绑定。下方摘要集中显示汇合条件、共同返航数量和带告警的机号。</figcaption></figure>
+<figure><img src="capacity-twenty.png" alt="20 机分组监看"><figcaption>参与机组 20 架。上屏监看切到第二批，底栏可独立查看第四组，右侧将 U19 低电量提前。</figcaption></figure>
+<p>实验设置可选 5、6、7、10、15、20 架。超过 7 架，底栏每页 5 架，页面保持原排序。上屏硬件通道仍为 4 路。两套分组分别用于检索和视频观察，不会改动任务绑定。</p>
+<p>在 20 架组内选择一架在线悬停的飞机画样线，进入任务图，在「批量编排」中选择「按各机位置复制样线到全组」，再选「全部完成 → 等待 3 秒 → 共同返航」。复制保留相对起点的平面偏移与相对高度差。遇到离线、越界或节点上限会拒绝整批创建。可在发布前逐条修改。现有 UE 上限为 32 个节点，20 条线各接独立返航需要 40 个节点，需改选汇合方案或缩小任务。</p>
+<p>实测 20 条独立航线均产生位移，未参与的 21 号保持原位。整图暂停，切换至 05–08 监看后继续。20 条航线、等待、返航共 22 节点全部完成，20 架均回到初始位置 1 米内。试验期间一次 UE 平滑帧率读数约 30 FPS，尚未测长时间低帧或人为异常并发。</p></section>
+<section><small>03　/　FIELD NOTES</small><h2>操作负担变在哪里</h2>
+<p><b>P0　减少操作对象错误。</b> 点机号不会再往上一条航线里插点。后续动作沿连线继承对象，等待节点传递上游成员。手动改绑仍可用，漏掉上游成员会提示。派发前用简图和名单复核，执行中保留实际绑定。停止整图需要确认。</p>
+<p><b>P1　减少重复和找回上下文的成本。</b> 连续换机画线，批量生成共同返航、分别返航或串行执行。暂停后仍能从地图看任务进度和上屏焦点。桌面另一次实操中，返航暂停在 47% 时点 U02，UE 上屏切到 CH 02，直接继续整图，两架均回到悬停。</p>
+<p><b>仍要付出的代价。</b> 批量复制会放大样线错误。地图聚合能腾出空间，也可能掩盖组内落后成员。底栏每页五架，上屏每组四路，跨组观察仍要对照机号。这些适合在下一轮用漏检和错选数据验证。</p>
+<p>Windows 启动器尝试把两路或三路任务从 UE 原生四路画面中裁出。实测双路合成调用成功，尚未逐像素验证合成层与三路布局。合成不可用时可继续用原生四路和单路聚焦。旧运行包手动切换三维跟随仍可能遇到航线带遮挡。B 版默认用机载或多路观察，原生隐藏航线带的源码改动需要 UE 5.8 重新编译验证。</p></section>
+<section><small>04　/　NEXT EXPERIMENT</small><h2>如何验证人的上限</h2>
+<p>以同等熟练度为起点，先用两版都支持的 5–7 架做被试内交叉对照，平衡 A/B 顺序与场景难度。随后在 B 版递增至 10、15、20 架，并设置同等规模的手工编排对照。固定操作者要完成的核查目标，分开考察单机事件率固定与全组事件率固定两种条件。</p>
+<p>重点观察漏检率、错误对象操作、异常发现时间的第 95 百分位、任务完成率与干预次数。由预试和任务容许时间确定达标标准，以连续达标的最大机数报告容量。操作次数与主观负荷作为解释指标。系统能同时运行的数量不可直接用作人的上限。</p>
+<a href="Station-Flow.html">上一期 · 双航线工作台</a></section>
+<script>
+const frames=[
+['lines','画航线','A · 换机前需要退出画线，再选机并新建。','B · 直接点另一架可以换线。非焦点遥测收起，底栏仍可看。'],
+['review','核对派发','A · 主要依靠文字核对机号、航点数与依赖。','B · 简图对照实际航点和绑定对象。确认后才执行。'],
+['pause','暂停恢复','A · 实时态势的继续任务按钮不可用，需先返回任务图。','B · 底栏可直接继续整图，状态显示并行分支进度。'],
+['live','执行观察','A · 地图与任务编辑共用右侧面板。','B · 右侧显示任务机和异常，切换观察时绑定不变。'],
+['done','返航结束','A · 查看已完成节点。','B · 汇总已完成成员数量和节点数。']];
+for(const [file,label,aa,bb] of frames){
+ const btn=document.createElement('button');btn.textContent=label;document.querySelector('#steps').append(btn);
+ btn.onclick=()=>{
+  for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b===btn);
+  for(const id of ['a','b'])document.getElementById(id).src='capacity-'+id.toUpperCase()+'-'+file+'.png';
+  document.querySelector('#noteA').textContent=aa;document.querySelector('#noteB').textContent=bb;
+ };
+}
+document.querySelector('button').click();
+</script></body></html>

@@ -13,7 +13,7 @@
   }
   function cohort(s,first,count){
     validate(s);
-    if(!Number.isInteger(first)||first<1||![5,6,7].includes(count))throw Error('请选择 5–7 架');
+    if(!Number.isInteger(first)||first<1||![5,6,7,10,15,20].includes(count))throw Error('请选择可用的参与规模');
     const ids=Array.from({length:count},(_,i)=>String(first+i));
     if(!ids.every(id=>s.vehicles.some(v=>v.id===id)))throw Error('编号超出 UE 当前范围');
     return ids;
