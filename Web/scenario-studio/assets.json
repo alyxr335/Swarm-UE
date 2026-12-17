@@ -1,0 +1,130 @@
+{
+  "schemaVersion": "1.0",
+  "generatorVersion": "1.0",
+  "pathBase": "./",
+  "pathNote": "路径相对于 Scenario Studio 入口目录，包含嵌套示例中的场景资源引用。导入不会执行文件内指定的代码。",
+  "projectRights": "项目自建文件、程序化内容及截图按项目原有权利约定使用，本清单不授予额外许可。第三方依赖保留原许可。",
+  "assets": [
+    {
+      "id": "track-editor", "kind": "script", "path": "./track-editor.js", "source": "Scenario Studio 项目",
+      "license": "project", "load": "本地脚本，编辑观察航段与作业边界"
+    },
+    {
+      "id": "mission", "kind": "script", "path": "./mission.js", "source": "Scenario Studio 项目",
+      "license": "project", "load": "本地脚本，按场景生成观察路线并估算视线条件"
+    },
+    {
+      "id": "rehearsal", "kind": "script", "path": "./rehearsal.js", "source": "Scenario Studio 项目",
+      "license": "project", "load": "本地脚本，控制演练时间、观察记录和机位"
+    },
+    {
+      "id": "rehearsal-ui", "kind": "stylesheet", "path": "./rehearsal.css", "source": "Scenario Studio 项目",
+      "license": "project", "load": "本地样式表，浏览器加载"
+    },
+    {
+      "id": "entry",
+      "kind": "html",
+      "path": "./index.html",
+      "source": "Scenario Studio 项目",
+      "license": "project",
+      "load": "浏览器打开工作台入口，按脚本声明顺序加载本地依赖。"
+    },
+    {
+      "id": "styles",
+      "kind": "css",
+      "path": "./studio.css",
+      "source": "Scenario Studio 项目",
+      "license": "project",
+      "load": "入口通过 link 引入样式，字体由本机提供。"
+    },
+    {
+      "id": "three-controls",
+      "kind": "library",
+      "path": "./vendor/three-controls.min.js",
+      "source": "three@0.170.0 及同版本 examples/jsm/controls/OrbitControls.js",
+      "version": "0.170.0",
+      "license": "MIT",
+      "licenseFile": "./vendor/three-LICENSE.txt",
+      "load": "由 esbuild 0.25.12 打包为本地经典脚本，提供 THREE 和 THREE.OrbitControls，无须运行时安装依赖。"
+    },
+    {
+      "id": "lucide-static",
+      "kind": "icons",
+      "path": "./vendor/icons.js",
+      "source": "lucide-static@0.468.0 的 icons 目录，使用项目所需的 SVG 子集",
+      "version": "0.468.0",
+      "license": "ISC",
+      "licenseFile": "./vendor/lucide-static-LICENSE.txt",
+      "load": "本地脚本提供 window.glyphs，界面按名称插入 SVG。部分图标来自 Feather，版权说明见所附原许可。"
+    },
+    {
+      "id": "model",
+      "kind": "generator",
+      "path": "./scene-config.js",
+      "source": "Scenario Studio 项目",
+      "license": "project",
+      "load": "SceneModel 以场景参数和固定种子生成可编辑的对象清单，导入时校验版本与资源引用。"
+    },
+    {
+      "id": "scene",
+      "kind": "procedural",
+      "path": "./scene-renderer.js",
+      "source": "Scenario Studio 项目自建几何、纹理和着色效果",
+      "license": "project",
+      "load": "浏览器使用本地 Three.js 与 WebGL 构建三维视口，无须外部模型、贴图或 UE 工程。",
+      "models": ["桥面、桥塔与拉索", "河岸、道路与地形", "建筑", "树木", "路灯", "无人机显示模型"],
+      "textures": ["Canvas 运行时绘制的 512 × 512 建筑窗格纹理"],
+      "materials": ["建筑立面高光材质", "基础颜色与漫反射材质", "天空渐变和水面着色器"],
+      "effects": ["阴影", "雾", "降雨", "风向指示和水面波纹"],
+      "scope": "视觉呈现，不代表流体、气动或光学物理仿真。"
+    },
+    {
+      "id": "ue-link",
+      "kind": "script",
+      "path": "./ue-link.js",
+      "source": "Scenario Studio 项目",
+      "license": "project",
+      "load": "可选的本机 UE 预览客户端。通过插件提供的 127.0.0.1:8766 入口自动连接。直接打开本地文件时默认离线。"
+    },
+    {
+      "id": "ui",
+      "kind": "script",
+      "path": "./studio.js",
+      "source": "Scenario Studio 项目",
+      "license": "project",
+      "load": "在库、数据模型和渲染器之后加载，管理交互与方案文件。"
+    },
+    {
+      "id": "preview-0",
+      "kind": "thumbnail",
+      "path": "./presets/task-0.jpg",
+      "source": "桥梁与设施巡检场景的本地 WebGL 视口截图",
+      "license": "project",
+      "load": "场景列表中的静态缩略图，仅用于任务选择。"
+    },
+    {
+      "id": "preview-1",
+      "kind": "thumbnail",
+      "path": "./presets/task-1.jpg",
+      "source": "区域环境测绘场景的本地 WebGL 视口截图",
+      "license": "project",
+      "load": "场景列表中的静态缩略图，仅用于任务选择。"
+    },
+    {
+      "id": "preview-2",
+      "kind": "thumbnail",
+      "path": "./presets/task-2.jpg",
+      "source": "滨水及城市多机航拍场景的本地 WebGL 视口截图",
+      "license": "project",
+      "load": "场景列表中的静态缩略图，仅用于任务选择。"
+    },
+    {
+      "id": "preview-3",
+      "kind": "thumbnail",
+      "path": "./presets/task-3.jpg",
+      "source": "限时抵达与多机进度监控场景的本地 WebGL 视口截图",
+      "license": "project",
+      "load": "场景列表中的静态缩略图，仅用于任务选择。"
+    }
+  ]
+}

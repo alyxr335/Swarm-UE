@@ -1,0 +1,12 @@
+{
+  "task": 0,
+  "count": 7,
+  "density": 3,
+  "light": 2,
+  "wind": 8,
+  "direction": 90,
+  "layout": "B",
+  "seconds": 15,
+  "rounds": 6,
+  "seed": 17
+}

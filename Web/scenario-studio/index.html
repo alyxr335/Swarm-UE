@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Scenario Studio · SwarmCC 实验场景工作台</title>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="rehearsal.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" width="33" height="33" fill="none" aria-hidden="true"><path d="M2 23 18 32 34 23" stroke="#53ad9c" stroke-width="2.7"/><path d="M2 17 18 26 34 17" stroke="#78c8bc" stroke-width="2.7"/><path d="M2 11 18 2 34 11 18 20Z" fill="#68e2cb"/><path d="m10 11 8-4.5 8 4.5-8 4.5Z" fill="#164342"/></svg>
+    <span>Scenario <b>Studio</b></span>
+  </div>
+  <button class="plain mobile" data-action="left" aria-label="场景侧栏" data-icon="panel-left"></button>
+  <div class="doc"><span>SwarmCC</span><i data-icon="chevron-right"></i><button id="name" class="plain" data-action="rename"></button><em id="dirty"></em></div>
+  <div class="tools">
+    <button id="ueLink" type="button" data-state="idle" aria-haspopup="dialog" title="UE 实时预览"><span>UE</span><span id="ueLabel">未连接</span></button>
+    <button class="icon plain" data-action="undo" data-icon="undo-2" title="撤销 Ctrl + Z"></button>
+    <button class="icon plain" data-action="redo" data-icon="redo-2" title="重做 Ctrl + Shift + Z"></button>
+    <span class="divider"></span>
+    <button class="icon plain" data-action="help" data-icon="circle-help" title="操作帮助  ?"></button>
+    <button data-action="save" data-icon="save" title="保存至当前浏览器 Ctrl + S">保存</button>
+    <button data-action="play"></button>
+    <button class="primary" id="rehearse" data-icon="waypoints" aria-pressed="false"><span>任务演练</span></button>
+    <button class="plain mobile" data-action="right" aria-label="属性侧栏" data-icon="panel-right"></button>
+  </div>
+</header>
+<main>
+  <aside id="library">
+    <section id="missionPanel" hidden aria-label="任务机位">
+      <div class="bar"><h2>观察任务</h2><span id="missionTotal"></span></div>
+      <select id="missionTask" aria-label="切换演练场景"></select>
+      <div id="fleetHealth"></div>
+      <div id="flightList"></div>
+      <button id="editTrack" data-icon="route">调整航段与区域</button>
+      <div class="bar"><h2>当前视线</h2><span id="currentId"></span></div>
+      <dl id="flightReadouts"></dl>
+      <div id="flightNotes"></div>
+      <button class="plain" id="reviewConditions" data-icon="scan-line">全群环境提示</button>
+      <p>演练只预览取景。切换观察对象不改变其他飞机的路线。</p>
+    </section>
+    <div class="bar"><h2>场景库</h2><button class="icon plain" data-action="new" data-icon="plus" title="新建场景"></button></div>
+    <div id="scenes"></div>
+    <div class="filing"><button data-action="load" data-icon="folder-open">我的方案</button><button data-action="copy" data-icon="copy">复制</button></div>
+    <div class="bar treeBar"><h2>场景对象</h2><span id="total"></span></div>
+    <section id="tree"></section>
+    <button data-action="help" class="keyline plain" data-icon="keyboard">操作指南 <kbd>?</kbd></button>
+  </aside>
+  <section id="viewport" aria-label="三维场景编辑视口">
+    <canvas tabindex="0" aria-label="双指滑动或左键拖动平移，双指捏合或鼠标滚轮缩放，右键或 Alt 加左键拖动旋转，单击选取对象"></canvas>
+    <div class="markers"></div>
+    <nav class="glass" id="missionCameras" hidden aria-label="演练机位">
+      <select id="focusDrone" aria-label="观察飞机"></select>
+      <button data-cam="overview">总览</button><button data-cam="follow">跟随</button>
+      <button data-cam="onboard">机载</button><button data-cam="quad" title="网页四机并看，UE 保留当前焦点机的机载视角">四路</button>
+    </nav>
+    <div id="flightStrip" class="glass" hidden></div>
+    <nav class="camera glass">
+      <button class="plain" data-view="default" data-icon="box">透视</button>
+      <button class="plain" data-view="top" data-icon="map">俯视</button>
+      <button class="plain" data-view="under" data-icon="scan-line">桥下</button>
+      <button class="plain" data-view="pier" data-icon="focus" title="西侧 1 号墩 · 水位尺与排水立管">桥墩</button>
+    </nav>
+    <div class="orientation">
+      <div id="compass"><b>N</b><svg width="24" height="26" viewBox="0 0 24 26"><path fill="#fefeff" d="M12 1 21 24 12 19Z"/><path fill="#34d9c5" d="M12 1 3 24 12 19Z"/></svg></div>
+    </div>
+    <div class="meteo glass"><i id="windArrow" data-icon="navigation"></i><strong id="wind"></strong><span></span><i id="weather"></i><b id="weatherName"></b></div>
+    <div id="inScene" hidden></div>
+    <button id="compare" class="glass" hidden title="按住查看上一次编辑前的场景，松开返回"><i data-icon="split"></i>按住对照</button>
+    <div class="viewtools glass">
+      <button class="plain icon" data-action="fit" data-icon="focus" title="适配视图 F"></button>
+      <button class="plain icon" data-action="closer" data-icon="plus" title="拉近"></button>
+      <button class="plain icon" data-action="further" data-icon="minus" title="拉远"></button>
+      <button class="plain icon" data-action="expand" data-icon="maximize" title="收放面板"></button>
+    </div>
+    <div id="notice" role="status"></div>
+    <div id="playing" class="glass" hidden><span></span> 环境预览中</div>
+    <div class="interaction"><span data-icon="mouse">双指滑动 / 左拖平移</span><span>捏合 / 滚轮缩放</span><span>右拖 / Alt + 左拖旋转</span></div>
+  </section>
+  <aside id="inspector">
+    <div class="bar"><h2 id="inspectTitle">场景属性</h2><button class="plain" data-action="reset" data-icon="rotate-ccw" title="恢复当前任务默认参数">恢复默认</button></div>
+    <section id="level"></section>
+    <nav id="tabs"></nav>
+    <section id="properties"></section>
+  </aside>
+</main>
+<footer>
+  <div class="local" id="status"></div>
+  <label title="相同参数和种子生成相同布局"><i data-icon="hash"></i>随机种子<input id="seed" type="number" min="1" max="9999" value="17" aria-label="随机种子"></label>
+  <span id="metrics"></span>
+  <div class="footerTools">
+    <button class="plain" data-action="params" data-icon="sliders-horizontal">实验参数</button>
+    <button class="plain" data-action="import" data-icon="upload">导入</button>
+    <button data-action="export" data-icon="download">导出方案</button>
+  </div>
+</footer>
+<section id="timeline" hidden aria-label="任务时间轴">
+  <button class="primary" id="flightPlay"></button>
+  <button class="icon" id="flightHome" data-icon="rotate-ccw" title="暂停并返回起点"></button>
+  <time id="flightClock"></time>
+  <input type="range" min="0" max="45" step="0.1" value="0" id="flightSeek" aria-label="演练秒数">
+  <span id="flightDuration"></span>
+  <span id="flightHint"></span>
+  <button id="flightSave" data-icon="download" title="导出当前场景、机位、路径和环境诊断" aria-label="导出观察记录">观察记录</button>
+</section>
+<input hidden id="file" accept="application/json,.json" type="file">
+<dialog id="dialog"></dialog>
+<script src="./vendor/three-controls.min.js"></script>
+<script src="./vendor/icons.js"></script>
+<script src="./scene-config.js"></script>
+<script src="./mission.js"></script>
+<script src="./track-editor.js"></script>
+<script src="./rehearsal.js"></script>
+<script src="./scene-renderer.js"></script>
+<script src="./ue-link.js"></script>
+<script src="./studio.js"></script>
+</body></html>

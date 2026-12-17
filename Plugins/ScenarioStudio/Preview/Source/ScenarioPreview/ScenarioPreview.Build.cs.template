@@ -1,0 +1,9 @@
+using UnrealBuildTool;
+public class ScenarioPreview : ModuleRules
+{
+    public ScenarioPreview(ReadOnlyTargetRules target) : base(target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new [] { "Core", "CoreUObject", "Engine" });
+    }
+}

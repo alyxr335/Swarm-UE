@@ -1,0 +1,61 @@
+#rehearse{gap:7px}
+body.rehearsing{--left:255px}
+.rehearsing #library>:not(#missionPanel),.rehearsing footer,.rehearsing .camera,.rehearsing .interaction,.rehearsing #inScene,.rehearsing [data-action=play]{display:none}
+#missionPanel{overflow:auto;scrollbar-gutter:stable;min-height:0;padding:0 12px 12px}
+#missionPanel .bar{padding:0 4px}
+#missionPanel .bar span{color:var(--sea);font-size:12px}
+#missionTask{width:100%;font-weight:600}
+#missionPanel #fleetHealth{font-size:12px;color:var(--sea);padding:11px 4px 9px}
+#missionPanel .attention,#missionPanel #fleetHealth.attention{color:#ffd180}
+#flightList{display:grid;gap:5px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+#editTrack{width:100%;margin:8px 0 0;color:var(--sea);font-size:13px}
+#editTrack.changed{border-color:#54837e}
+#flightClock{min-width:50px}
+#flightList button{height:39px;padding:0 9px;gap:10px;position:relative;overflow:hidden;font-size:12px;justify-content:start;border:1px solid transparent}
+#flightList button.on{border-color:#478b85}
+#flightList button b{color:#a7c2d0;font-size:13px;letter-spacing:.02em}
+#flightList button.on b{color:var(--sea)}
+#flightList button span{overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+#flightList button small{margin-left:auto;font-size:12px}
+#flightList button::before{content:'';position:absolute;height:2px;inset:auto 0 0;background:linear-gradient(to right,#51b5a7 var(--progress),#334c5a var(--progress))}
+#flightReadouts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0;padding:0 4px 8px}
+#flightReadouts dt,#missionPanel p{font-size:12px;color:var(--muted)}
+#flightReadouts dd{margin:0;font-size:15px}
+#flightNotes{padding:8px 4px;font-size:12px;color:var(--sea);border-bottom:1px solid var(--rule)}
+#reviewConditions{margin-block:6px;color:var(--sea);width:100%;justify-content:start;font-size:13px}
+#missionPanel p{padding:0 4px}
+#missionCameras{display:flex;top:16px;left:16px;padding:4px;gap:3px}
+#missionCameras button,#missionCameras select{font-size:13px;height:31px;border:0;background:transparent;padding:0 10px}
+#missionCameras select{border-right:1px solid #466371;color:#89f3df;font-weight:620;border-radius:0;padding:0 4px}
+#missionCameras option{background:var(--side)}
+#missionCameras button.on{color:#9dffee;background:#2a5958}
+#missionCameras button:hover{background:#386067}
+#flightStrip{left:16px;bottom:16px;font-size:13px;color:#f0faff;pointer-events:none;padding:8px 13px;max-width:calc(100% - 85px)}
+.rehearsing #compare{bottom:67px}
+.rehearsing #notice{bottom:112px}
+.rehearsing[data-lens=quad] :is(.meteo,.orientation,#compare,.viewtools,#flightStrip){display:none}
+#timeline{display:flex;align-items:center;gap:14px;padding:0 var(--gutter);border-top:1px solid var(--line);background:#101c27;font-size:13px}
+#flightSeek{appearance:none;flex:1;border:0;cursor:pointer;padding:0;background:none;min-width:30px}
+#flightPlay{min-width:111px}
+#flightDuration,#flightHint{color:#b9cbd6}
+#flightClock{color:var(--sea)}
+#flightHint{border-left:1px solid var(--line);padding-left:14px;min-width:184px}
+#timeline .i{width:15px}
+@media(max-width:1080px){
+  #flightHint{display:none}
+  body.rehearsing:not(.wide) #library{width:255px}
+}
+@media(max-width:810px){
+  #timeline{padding:0 8px;gap:7px}
+  #flightPlay{min-width:74px;padding:0 6px}
+  #flightSave{font-size:0;padding:0 9px;gap:0}
+  #rehearse .i{display:none}
+  .tools [data-action=play]{padding-inline:6px}
+  #missionCameras{top:10px;left:9px}
+}
+@media(max-width:470px){.tools [data-action=play] .i,.tools [data-action=save] .i{display:none}#rehearse{padding-inline:6px;font-size:12px}}
+@media(max-width:410px){.tools [data-action=save]{font-size:0;gap:0;padding:5px}.tools [data-action=save] .i{display:inline}}
+@container(max-width:460px){
+  #missionCameras button{padding-inline:5px}
+  .rehearsing .orientation{top:64px}
+}
