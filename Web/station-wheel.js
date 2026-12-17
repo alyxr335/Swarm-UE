@@ -44,7 +44,7 @@ function stationWheel(api,actions){
       // A homogeneous group has no category choice. Open its members directly.
       if(['types','squads'].includes(next.kind)){
         const groups=options(next);
-        if(groups.length===1){next.kind='unit';next.label=groups[0].label+' · 全组';}
+        if(groups.length===1){next.kind='unit';next.label=groups[0].label+' · 全组';next.homogeneous=entry.next==='types';}
       }
       stack.push(next);draw();return;
     }
@@ -96,6 +96,7 @@ function stationWheel(api,actions){
       action:'确认后加入草稿，不会立即执行。',types:'点击机型选择具体飞机，沿外圈可整类勾选。',
       squads:'点击分队查看成员，沿外圈可整队勾选。'
     }[view.kind]||'点击扇区替换当前勾选，确认后应用。');
+    if(view.homogeneous)$('wheelHelp').textContent='本组只有一种机型，已展开机号。体验其他机型请在「实验设置」切换到混合机型演练。';
     const n=entries.length,step=Math.PI*2/n;
     const xy=(r,a)=>[200+Math.sin(a)*r,200-Math.cos(a)*r].join(',');
     const path=(i,r,R)=>{

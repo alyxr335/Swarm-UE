@@ -3,7 +3,7 @@
   'use strict';
   const C=Station,$=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
   const fmt=id=>String(id).padStart(2,'0'),idsText=ids=>ids.map(fmt).join('、');
-  const opNames={inspect:'巡检',hover:'悬停',pause:'暂停任务',resume:'继续任务',returnHome:'返航'};
+  const opNames={inspect:'巡检',hover:'悬停',pause:'暂停巡检',resume:'继续巡检',returnHome:'返航'};
   const modes={overview:'总览',follow:'跟随',gimbal:'机载',free:'自由',quad:'四路'};
   const labels={executing:'执行中',paused:'暂停',completed:'完成',pending:'等待',failed:'失败',stopped:'已停止',unknown:'待核实',cancelled:'取消'};
   const titleKey=new URLSearchParams(location.search).get('desk');
@@ -16,6 +16,26 @@
   const archiveKey='swarm.station.history.b1';
   try{archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');if(!Array.isArray(archive))archive=[];}catch{archive=[];}
   const map=stationMap($('terrain'),id=>look(id),kind=>log(kind));
+  let locatorPage='';
+  function exitLocator(){
+    if(!locatorPage)return;
+    map.returnFromAlert();locatorPage='';
+    $('exitLocator').hidden=true;
+    $('terrain').classList.remove('locating');
+  }
+  $('exitLocator').onclick=()=>{
+    const back=locatorPage;exitLocator();
+    if(back&&back!==planner.page)planner.setPage(back);
+  };
+  const renderAlerts=stationAlerts($,id=>{
+    const v=vehicle(id);
+    if(!v||frozen())return;
+    const back=locatorPage||planner.page;
+    planner.setPage('live');locatorPage=back;
+    $('exitLocator').textContent=(ids.includes(id)?'本组 ':'组外 ')+'U'+fmt(id)+(C.online(state,v)?' · 告警位置':' · 最后位置')+'　返回原视图 ×';
+    $('exitLocator').hidden=false;$('terrain').classList.add('locating');
+    map.locate(v);log('alertLocate',{vehicle:id});
+  });
   const focus=()=>state?.selectedVehicleId;
   const view=()=>state?.nativeLayout==='quad'?'quad':state?.viewMode;
   const vehicle=id=>state?.vehicles.find(v=>v.id===id);
@@ -25,7 +45,9 @@
   function log(kind,fields={}){
     if(record)record.events.push({kind,ms:timing(),focus:focus(),view:view(),ids:[...members],...fields});
   }
+  let showMessage=false;
   function message(text,bad=false){
+    showMessage=bad||!!jobs.length;
     $('report').textContent=text;$('report').classList.toggle('bad',bad);
   }
   function showBanner(text){
@@ -34,6 +56,7 @@
   let bank=0,bankSize=6,demo=false;
   try{demo=sessionStorage.getItem('station.models')==='demo';}catch{}
   function resetGroup(first,count){
+    exitLocator();
     const next=C.cohort(state,first,count);
     ids=next;members=$('editor').hidden?[...ids]:[];marks={};tracks={};jobs=[];monitored=[];resetMap=true;
     try{sessionStorage.setItem('station.cohort',JSON.stringify({session:state.sessionId,first,count}));}catch{}
@@ -208,17 +231,25 @@
   addEventListener('pagehide',()=>auxiliary?.close());
   $('all').onclick=()=>setMembers(members.length===ids.length?[]:[...ids]);
   $('only').onclick=()=>{if(ids.includes(focus()))setMembers([focus()]);};
-  $('fit').onclick=()=>{map.fit();log('fit');};
-  $('fitRoutes').onclick=()=>{map.fit(true);log('fitRoutes');};
+  $('fit').onclick=()=>{exitLocator();map.fit();log('fit');};
+  $('fitRoutes').onclick=()=>{exitLocator();map.fit(true);log('fitRoutes');};
   for(const [id,factor] of [['plus',1.3],['minus',1/1.3]])$(id).onclick=()=>{map.zoom(factor);log('zoom',{factor});};
+  $('typeSource').onchange=()=>{
+    const models=new Set(state.vehicles.map(v=>StationFlow.model(v)));
+    $('typeHint').textContent=$('typeSource').value==='demo'?'演练标签为多旋翼、固定翼、复合翼，不改变 UE 飞行模型。':
+      'UE 回传 '+models.size+' 种机型 · '+[...models].join('、')+(models.size===1?'。单一机型直接展开机号。':'');
+  };
   $('setup').onclick=()=>{
     $('typeSource').value=demo?'demo':'ue';
+    $('typeSource').onchange();
     $('subject').value=subject;$('first').max=state.vehicles.length;$('first').value=ids[0];$('size').value=ids.length;
-    $('setupNote').textContent='切组会清空本页核查标记，任务执行中请先结束任务。';
+    for(const field of all('#config input,#config select'))field.disabled=!!record;
+    $('setupNote').textContent=record?'正在记录，本轮设置只读。先点击顶部「结束记录」再更换机型或分组。':'切组会清空核查标记，保留原组草稿。';
     $('settings').showModal();
   };
   $('config').onsubmit=e=>{
     e.preventDefault();
+    if(record||busy||frozen())return;
     const first=Number($('first').value),size=Number($('size').value);
     try{
       const group=C.cohort(state,first,size);
@@ -242,7 +273,10 @@
     $('record').classList.toggle('on',!!record);
     if(record)$('record').textContent='结束记录 · '+Math.floor(timing()/1000)+'s';
     else $('record').textContent='开始记录';
-    $('setup').disabled=blocked||!!record;
+    $('setup').disabled=blocked;
+    $('apply').disabled=blocked||!!record;
+    $('alarms').disabled=$('stageLabel').disabled=!state;
+    if(state)renderAlerts(state,ids,offline);
     if(!state)return;
     const id=focus(),v=vehicle(id),mode=view(),inside=ids.includes(id);
     const visible=ids.map(i=>({...vehicle(i),modelName:StationFlow.model(vehicle(i),demo),online:!offline&&C.online(state,vehicle(i))}));
@@ -273,7 +307,11 @@
       b.setAttribute('aria-pressed',marks[id]===b.dataset.mark);
     }
     $('checked').textContent='已核查 '+Object.keys(marks).length+'/'+ids.length+' · 复查 '+Object.values(marks).filter(m=>m==='review').length;
-    $('members').textContent='任务成员 '+members.length+'/'+ids.length;
+    $('checkHint').textContent=offline?'等待连接':!inside?'请选本组飞机':!C.online(state,v)||v.videoFrozen?'画面不可用':
+      mode==='overview'||(mode==='quad'&&!state.nativeFocusVehicleId)?'先聚焦单路':
+      !['follow','gimbal','quad'].includes(mode)?'先切机载':'标记 U'+fmt(id)+' · 不控飞';
+    $('members').textContent='指令对象 '+members.length+'/'+ids.length;
+    $('only').textContent=inside?'只选 U'+fmt(id):'焦点在组外';
     $('only').disabled=blocked||!inside;
     $('all').textContent=members.length===ids.length?'清空':'全选';
     for(const b of all('[data-op]')){
@@ -283,8 +321,31 @@
     }
     $('receipts').disabled=!jobs.length;
     const ui=planner.update(visible);
+    const executing=C.targets(state,members,'pause').length,paused=C.targets(state,members,'resume').length;
+    const ops=$('liveTools').querySelector('.ops');
+    ops.classList.toggle('both',!!(executing&&paused));
+    ops.querySelector('[data-op=pause]').hidden=!!paused&&!executing;
+    ops.querySelector('[data-op=resume]').hidden=!paused;
+    const unavailable=members.filter(id=>!C.online(state,vehicle(id)));
+    const occupied=members.some(id=>vehicle(id).flightState!=='hover'||['executing','paused'].includes(vehicle(id).taskStatus));
+    const inspect=ops.querySelector('[data-op=inspect]');
+    inspect.disabled=inspect.disabled||!!unavailable.length||occupied;
+    const reason=offline?'UE 未连接，操作已锁定':!members.length?'先勾选指令对象':
+      planner.overlaps(members)?'所选飞机正在执行任务图':!state.running?'UE 仿真已暂停':
+      unavailable.length?'U'+idsText(unavailable)+' 遥测不可用，请取消勾选':
+      executing||paused?[executing?'可暂停 '+executing+' 项':'',paused?'可继续 '+paused+' 项':''].filter(Boolean).join(' · '):
+      occupied?'巡检需所选飞机全部悬停':'暂无巡检可暂停或继续';
+    $('actionHint').hidden=planner.live();
+    $('actionHint').textContent=reason+(!jobs.length?' · 下发后可查回执':'');
+    $('receipts').title=jobs.length?'查看最近一次指令的逐机结果':'先下发巡检、悬停或返航指令';
+    $('receipts').textContent=jobs.length?'逐机回执 '+jobs.length:'逐机回执';
+    $('liveTools').classList.toggle('monitoring',planner.live());
+    $('report').hidden=planner.live()||!showMessage;
     const warnings=ui.alerts;
     const assigned=planner.live()?planner.targets():ui.preview||members;
+    $('scopeIds').hidden=planner.live();
+    $('scopeIds').textContent=assigned.length&&assigned.length<=7?assigned.map(id=>'U'+fmt(id)).join('  ·  '):'';
+    $('members').title=assigned.map(id=>'U'+fmt(id)).join('、');
     if(ui.preview)$('members').textContent='预选成员 '+assigned.length+'/'+ids.length;
     const composite=titleKey&&ui.split.length?' [views '+ui.split.length+' '+ui.split.map(i=>'U'+fmt(i)).join(',')+' '+ui.videoState+']':'';
     if(document.title!==baseTitle+composite)document.title=baseTitle+composite;
@@ -303,7 +364,8 @@
       card.querySelector('.pick').setAttribute('aria-pressed',picked);
       const status=card.querySelector('.cardtop span');
       status.textContent=!item.online?'未知':item.taskStatus==='paused'?'暂停':
-        ({route:'巡检',returnHome:'返航',hover:'悬停',manual:'手动'})[item.flightState]||item.flightState;
+        item.flightState==='route'?(planner.overlaps([item.id])?'航线':'巡检'):
+        ({returnHome:'返航',hover:'悬停',manual:'手动'})[item.flightState]||item.flightState;
       status.dataset.tone=!item.online?'red':['paused','executing'].includes(item.taskStatus)?'yellow':'';
       const kind=card.querySelector('.kind');
       kind.textContent=(demo?'演练·':'')+item.modelName;
@@ -491,7 +553,7 @@
     const el=e.target.closest('button,canvas,select');
     if(el)log('interaction',{action:el.id||el.dataset.page||el.dataset.tool||el.className||el.tagName});
   },true);
-  const planner=stationPlanner({$,setMembers,render,log,operate,send,refresh,setView,look,
+  const planner=stationPlanner({$,setMembers,render,log,operate,send,refresh,setView,look,exitLocator,
     get demo(){return demo;},get state(){return state;},get ids(){return ids;},get members(){return members;},
     get blocked(){return frozen()||busy||!!pending;},get offline(){return frozen();}});
   render();

@@ -4,6 +4,17 @@ function stationMap(canvas,choose,trace){
   let dem,frame,group=[],focus,scope=[],paths=[],tracks={},centre,scale=1,w=0,h=0,stamp='',drag;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const project=(x,y)=>[w/2+(x-centre.x)*scale,h/2+(centre.y-y)*scale];
+  let locator=null,origin=null;
+  function locate(v){
+    if(!v||!centre)return;
+    if(!locator)origin={centre:{...centre},scale,fitted};
+    locator=v;clearNearby();fitted=false;
+    centre={x:v.xM,y:v.yM};scale=Math.max(.68,scale);paint();
+  }
+  function returnFromAlert(){
+    if(!locator)return;
+    ({centre,scale,fitted}=origin);locator=origin=null;paint();
+  }
   fetch('assets/terrain-elevation.json').then(r=>r.json()).then(data=>{
     if(data.heights?.length!==data.width*data.height)throw Error();
     dem=data;paint();
@@ -207,6 +218,14 @@ function stationMap(canvas,choose,trace){
     handles.forEach(([x,y],i)=>{
       dot(x,y,10,'#0c222b',F.palette.neutral);ctx.fillStyle=F.palette.neutral;ctx.font='bold 12px Consolas';ctx.fillText(i+1,x,y+4);
     });
+    if(locator){
+      const [x,y]=project(locator.xM,locator.yM);
+      ctx.setLineDash([6,4]);dot(x,y,33,'#ffffff0c','#ffffff');ctx.setLineDash([]);
+      if(!group.some(v=>v.id===locator.id)){
+        dot(x,y,19,'#171a1c','#fff');ctx.fillStyle='#fff';ctx.font='bold 14px Consolas';
+        ctx.fillText(locator.id.padStart(2,'0'),x,y+5);
+      }
+    }
     if(drag?.mode==='box'){
       ctx.fillStyle='#ffffff30';ctx.fillRect(drag.x,drag.y,drag.u-drag.x,drag.v-drag.y);
       ctx.strokeStyle='#ffffff';ctx.strokeRect(drag.x,drag.y,drag.u-drag.x,drag.v-drag.y);
@@ -306,7 +325,7 @@ function stationMap(canvas,choose,trace){
     canvas.width=w*Math.min(2,devicePixelRatio);canvas.height=h*Math.min(2,devicePixelRatio);
     if(centre&&!fitted)paint();else fit();
   }).observe(canvas);
-  return {fit,zoom,update(data){
+  return {fit,zoom,locate,returnFromAlert,update(data){
     if(ui&&(data.reset||ui.tool!==data.ui.tool||ui.density!==data.ui.density||ui.page!==data.ui.page||ui.locked!==data.ui.locked))clearNearby();
     frame=data.frame;group=data.group;focus=data.focus;scope=data.scope;paths=data.paths;tracks=data.tracks;ui=data.ui;
     canvas.style.cursor=ui.tool==='pan'?'grab':ui.tool==='pick'?'pointer':'crosshair';

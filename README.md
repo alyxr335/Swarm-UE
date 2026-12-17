@@ -12,7 +12,8 @@
 
 | 版本 | 主要改动 | 对照基线 |
 | --- | --- | --- |
-| [06 · 双击选中了哪些飞机](docs/06-nearby.md) | 选区范围反馈、[操作路书](docs/Station-Quick-Tour.html) | `d9937c0` |
+| [07 · 看谁、选谁、谁在飞](docs/07-station-layout.md) | 三页布局、告警定位、草稿切换、[15 分钟操作路书](docs/Station-Quick-Tour.html) | `b4295d4` |
+| [06 · 双击选中了哪些飞机](docs/06-nearby.md) | 选区范围反馈与比例尺 | `d9937c0` |
 | [05 · 轮盘选机与状态颜色](docs/05-station-wheel.md) | 5–7 架选机、任务轮盘、分级告警、并行进度同屏 | `1333a4c` |
 | [04 · 批量编排与监看](docs/04-station-capacity.md) | A/B 版操作对照与原始试验范围 | `71d95e0` |
 

@@ -18,34 +18,35 @@ footer{margin-top:20px;font-size:13px;color:#555}code{font:14px Consolas}
 @media print{header{position:static}details,nav,button,progress,#count{display:none}body{font-size:13px;padding:0}label{break-inside:avoid;padding:5px}h2{color:black;border-bottom:1px solid}input:checked+span{opacity:1}}
 </style></head><body>
 <header><div><strong>SWARMCC　/　LAB B</strong><span id="count"></span><button id="reset">重置勾选</button></div><progress value="0"></progress></header>
-<h1>15 分钟重走双屏操作台</h1>
-<p><b>点卡片看谁，打勾选谁，节点绑定决定谁飞。</b> 已建节点要换人，选中节点后点「改用勾选」。</p>
-<nav><a href="#start">01 选机</a><a href="#route">02 派发</a><a href="#team">03 整组</a><a href="#more">04 加试</a></nav>
-<h2 id="start">0–4 分钟　先让三架飞起来</h2>
-<label><input type="checkbox"><span>双击工程根目录的 <code>Start-Station.cmd</code>。等下屏显示 <b>Lab B · UE 本地仿真</b>。<small>先点右上「实验设置」→ 首架 1、数量 7、机型来源选「混合机型演练」→ 应用并总览。若正在记录，先结束记录。默认 UE 只有多旋翼，演练只改标签。</small></span></label>
-<label><input type="checkbox"><span>点<b>开始记录</b>。在下屏点 U02 卡片，切「跟随 → 机载 → 四路」。点右侧四路下方的机号放大一路。在「画面核查」点「需复查」，再换一路点「通过」。这是给当前机号做人工检查记录，不改变飞行。<small>机载时可在 UE 上屏拖动、滚轮调视场。回下屏点「总览」，再按 Q。</small></span></label>
-<label><input type="checkbox"><span>轮盘<b>清空 → 按机型 → 固定翼 → 选本组 → 上一级 → 复合翼 → U03 → 确认选取</b>。<small>核对只勾了 U02、U03、U05。再按 Q → 按机号，沿外圈滑一圈，按 Esc 恢复。</small></span></label>
-<label><input type="checkbox"><span>点<b>固定巡检 → 确认执行</b>。等底栏显示巡检，点 U02 卡片 → 只选焦点（只勾 U02）→ 暂停任务，观察另外两架，再继续任务。每次按提示确认。<small>约 20 秒一圈。未执行固定巡检时不能暂停。下发指令后点「逐机回执」看最近一次结果，等三架均悬停。悬停指令会结束任务，临时停飞请选「暂停任务」。</small></span></label>
-<details><summary>看图 · 轮盘与预选</summary><img src="05-types.png" alt="机型层"><img src="05-units.png" alt="核对三架"></details>
-<details><summary>看图 · 双击 U02，为什么勾了三架</summary><img src="06-nearby.png" alt="双击选中了圈内的 U01、U02 和 U03"></details>
-<h2 id="route">4–10 分钟　亲手编排双机巡检</h2>
-<label><input type="checkbox"><span>进<b>航线规划</b>，看右栏顶部第一个下拉框。空白图显示「未建任务」，已有草稿显示 N 编号，底栏写着节点数。滚轮缩放看分队聚合，点 ◎ 找回机群，左上改「单机」。<small>试框选、Shift 追加。双击同一机号选附近，虚线圈标出 105 像素半径。放大地图，圈内实际范围会变小。若已有旧图，先结束记录，换首架 7、数量 6 的空白组，下面用 U07、U08 代替。</small></span></label>
-<label><input type="checkbox"><span><b>点选 → 地图 U01 → ＋ 航线</b>，在附近空地画两点，拖动一点，试撤销和重做。直接点地图 U02，在另一侧再画两点。<small>每条线约 100 米即可。右键删点，右侧可调速度和高度。点「全线」核对两条路线。</small></span></label>
-<label><input type="checkbox"><span>进<b>任务图</b>，展开上方「批量编排」，选择完整的一项<b>「全部完成 → 等待 3 秒 → 共同返航」</b>。点「整理布局」。<small>应看到两条线汇入等待，返航继承两架。想比较模板，派发前可选「撤回模板」。</small></span></label>
-<label><input type="checkbox"><span>点<b>核对派发</b>，确认简图、两个机号和共同返航，再点<b>确认派发</b>。<small>「仅发布」只保存，不起飞。已经发布的图会显示「派发」或「再次派发」。</small></span></label>
-<label><input type="checkbox"><span>确认派发后，看底部机卡上方右侧。运行时才出现<b>「暂停整图」</b>。点击后切到实时态势 → 点第二架卡片 → 原位置点「继续整图」。上屏看镜头，下屏点底栏「任务图」看进度。<small>白色待执行，黄色执行或暂停，绿色完成，红色失败或阻塞。等到 4/4，点「结束记录」，导出 CSV 或 JSON。</small></span></label>
-<details><summary>看图 · 任务轮盘</summary><img src="05-tasks.png" alt="添加任务节点"></details>
-<h2 id="team">10–15 分钟　把样线交给整组</h2>
-<label><input type="checkbox"><span><b>实验设置 → 首架 7、数量 7、UE 回传机型</b>。应用后进航线规划，确认是空白草稿。切到「单机」，只选 U07 画一条短线。<small>如已有草稿，换一个全员在线、无旧图的七架组。清空勾选不会清除旧节点。</small></span></label>
-<label><input type="checkbox"><span>任务图 → 批量编排 → <b>按各机位置复制样线到全组</b>。再打开批量编排，选等待 3 秒共同返航。核对 7 架再派发。<small>要先复制再汇合。七架各飞自己的相对航线。若只勾七架后建一条线，七架会共用航点。</small></span></label>
-<label><input type="checkbox"><span>运行时点<b>换组</b>，看上屏前四路与后三架切换。看七条分支依次完成，等 <b>9/9</b>。<small>底栏数字键 1–7 对应当前组的第 1–7 架。切镜头不改变任务成员。</small></span></label>
-<details><summary>看图 · 七架汇合</summary><img src="05-running.png" alt="七支航线汇合"></details>
-<h2 id="more">15–20 分钟　按兴趣加试</h2>
-<label><input type="checkbox"><span><b>观察失联告警</b>　先结束记录，再进实验设置改首架 44、数量 7。实时态势里找 U47，缩小地图，看分队告警是否还在。只观察，不派发。<small>红、黄、绿表示告警紧急程度由高到低。未知状态显示最后位置。</small></span></label>
-<label><input type="checkbox"><span><b>手动连线</b>　换首架 1、数量 5 的空白组。画两条线，选第二条，任务轮盘加「等待」。第一条右端 ＋ → 等待左端，再选等待，加「返航」。<small>检查返航是否继承两架。点击右侧前序编号也能连线或断开。可仅发布，不必再飞。</small></span></label>
-<label><input type="checkbox"><span><b>其他入口</b>　实时态势 → 主次 ↗ 看辅助画面。帮助 → 脚本实验 / 原工作台。体验完从实验设置恢复首架 1、数量 6、UE 回传机型。</span></label>
-<aside>离开前确认没有执行中或暂停的任务。结束记录、关网页都不会停飞。终止整图无法续跑，想保留进度请选择暂停。</aside>
-<footer>适用 Lab B · 仅本地 UE 仿真。勾选仅用于这张路书，刷新后重新开始，不连接操作台。</footer>
+<h1>15 分钟走完双屏操作台</h1>
+<p><b>白圈看谁，勾号选谁，任务图里的「绑定」决定谁飞。</b> 已有节点要换人，选中节点后点「改用勾选」。</p>
+<nav><a href="#start">01 观察与巡检</a><a href="#route">02 画线与派发</a><a href="#team">03 七机协同</a><a href="#more">04 加试</a></nav>
+<aside>先看顶栏的「任务图」。<b>草稿 5 节点</b>表示有一张图尚未派发。右栏「暂停巡检」管固定巡检，机卡上方「暂停整图」管已派发的图。两个入口分别在对应任务运行时可用。</aside>
+<h2 id="start">0–4 分钟　看一架、选三架、只暂停一架</h2>
+<label><input type="checkbox"><span>双击工程目录的 <code>Start-Station.cmd</code>，等 UE 上屏和下屏「实时态势」就绪。<small>从空闲状态开始。右上「实验设置」→ 首架编号 1、数量 6、混合机型演练 → 应用并总览 → 开始记录。记录中只能查看设置，先结束记录才能改。默认场景回传的都是多旋翼，演练只改标签。</small></span></label>
+<label><input type="checkbox"><span>点底部 <b>U02</b> 卡片 → 右上「跟随」「机载」「四路」→ 点四路下的 <b>U02</b> 放大 → <b>需复查</b>。再点通道 U03 → <b>通过</b>。<small>看底栏「已核查 2/6 · 复查 1」。这是你给当前机号做的画面标记。飞行不变，点「四路」回到分屏。</small></span></label>
+<label><input type="checkbox"><span>在地图「查看」模式点 U02，再快速<b>双击同一机号</b>。看虚线圈里勾了几架。<small>350 毫秒内双击，以飞机为圆心选附近 105 屏幕像素。滚轮放大再试，实际半径会缩小。只想选一架，点卡片 → 右侧「只选 U02」。</small></span></label>
+<label><input type="checkbox"><span>按 <b>Q</b> → 清空 → 按机型 → 固定翼 → 选本组 → 上一级 → 复合翼 → U03 → 确认选取。<small>右栏「指令对象」应是 U02、U03、U05。只看到一类机型时，轮盘会直接展开该类的机号。</small></span></label>
+<label><input type="checkbox"><span>点<b>固定巡检 → 确认执行</b>。趁三架在飞，点 U02 卡片 → <b>只选 U02 → 暂停巡检</b>，确认。观察另两架继续飞，再点「继续巡检」并确认。<small>点「逐机回执」看最近一次指令的结果。还没下发时它是灰色的。约 20 秒一圈，等三架都悬停再画线。</small></span></label>
+<details><summary>看图 · U02 已勾选，为什么暂停和回执还是灰的？</summary><img src="07-focus.png" alt="只选 U02 后，右侧提示暂无巡检可暂停，下发后可查回执"></details>
+<details><summary>看图 · 双击范围与轮盘选机</summary><img src="06-nearby.png" alt="双击 U02 出现虚线选区"><img src="05-types.png" alt="演练机型扇区"><img src="05-units.png" alt="轮盘核对选择"></details>
+<h2 id="route">4–10 分钟　两条航线，一次共同返航</h2>
+<label><input type="checkbox"><span>进<b>航线规划</b>，看右栏第一行「未建任务 · 0 条航线 · 0 节点」。<small>有旧图就点「切换草稿 → ＋ 新建空白图」。同一浏览器、同一组机号可从这里找回旧图。滚轮看自动分级，点 ◎ 找回机群，左上改「单机」。</small></span></label>
+<label><input type="checkbox"><span><b>点选 → 地图 U01 → ＋ 航线</b>，在空地画两点。直接点地图 U02，另画两点。<small>每条总长约 100 米。拖动调整，右键删点，可撤销和重做。点「全线」核对两条路线，确认 N1、N2 分别绑定一架。</small></span></label>
+<label><input type="checkbox"><span>进<b>任务图</b>，点画布左上白色的<b>「全部完成后共同返航」</b>，再点「整理布局」。<small>应看到两条航线汇入一个等待节点，等 3 秒后共同返航，共 4 个节点。按钮灰色时，检查是否只有独立航线、每条至少两点、没有前序。</small></span></label>
+<label><input type="checkbox"><span>右下<b>核对派发</b> → 核对两架、路线和返航 → <b>确认派发</b>。马上点<b>机卡上方靠右的「暂停整图」</b>。<small>「仅发布」只保存。已发布的图点「派发」或「再次派发」。暂停后顶栏显示「已暂停」，切到实时态势，点 U02 看上屏。</small></span></label>
+<label><input type="checkbox"><span>点顶栏<b>告警 → 全场</b>，在示例场景找 U47 → <b>最后位置 → 返回原视图</b>。<small>数字是有告警的飞机数。同一架的多条原因合并。失联机位置可能已过期，定位只移动下屏，核对上屏和任务成员有没有变。</small></span></label>
+<label><input type="checkbox"><span>在刚才暂停的位置点<b>继续整图</b>。点顶栏任务状态回图，看两条线汇合，等 <b>4/4</b> 后「结束记录」，导出 CSV 或 JSON。<small>白色待执行，黄色执行或暂停，绿色完成，红色失败或阻塞。核查结果也随记录保留。</small></span></label>
+<details><summary>看图 · 未建任务、共同返航、暂停后的继续按钮</summary><img src="07-plan.png" alt="航线规划右上角显示未建任务"><img src="07-join.png" alt="任务图左上角的共同返航按钮"><img src="07-running.png" alt="执行时，机卡上方右侧可暂停整图"><img src="07-paused.png" alt="已暂停，底部原位置变成继续整图"></details>
+<details><summary>看图 · 查组外告警，回到原任务</summary><img src="07-alerts.png" alt="本组与全场告警列表"><img src="07-locate.png" alt="U47 最后位置和返回原视图"></details>
+<h2 id="team">10–15 分钟　把样线交给七架</h2>
+<label><input type="checkbox"><span><b>实验设置 → 首架 7、数量 7、UE 回传机型 → 应用并总览</b>。航线规划 → 空白图 → 单机 → 只给 U07 画一条短线。</span></label>
+<label><input type="checkbox"><span>任务图 → 批量编排 → <b>按各机位置复制样线到全组</b> → 全部完成后共同返航。核对七架再派发。<small>这样七架各飞自己的相对航线。全选后只建一条线，七架会共用航点。</small></span></label>
+<label><input type="checkbox"><span>底部点<b>换组</b>看前四路与后三架，等 <b>9/9</b>。数字键 1–7 切镜头，任务成员不变。</span></label>
+<h2 id="more">15–20 分钟　自由加试</h2>
+<label><input type="checkbox"><span>新建空白图，试<b>框选、Shift 追加、Q 滑选和 Esc 取消</b>。再各选一架画两条线。任务图选第二条 → 任务轮盘加等待 → 第一条右端 ＋ 连到等待左端 → 选等待加返航。<small>检查返航是否继承两架。点击右侧前序编号也能连线或断开。试「主次 ↗」辅助窗口，最后恢复首架 1、数量 6、UE 回传机型。</small></span></label>
+<aside>离开前确认没有执行中或暂停的任务。结束记录、关网页都不会停飞。终止整图后无法从原进度续跑。</aside>
+<footer>Lab B · 仅本地 UE 仿真。勾选只影响这份路书，刷新即重置。配图随 docs 目录一起使用。</footer>
 <script>
 const checks=[...document.querySelectorAll('input')],meter=document.querySelector('progress');
 meter.max=checks.length;

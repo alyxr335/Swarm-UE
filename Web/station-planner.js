@@ -53,12 +53,45 @@ function stationPlanner(api){
     saved=null;mission=null;lastStatus='';notice='';dirty=true;
     log('edit',{action,node:current,...fields});persist();render();
   }
+  // One active graph per cohort. Keep a recoverable snapshot before switching.
+  function switchDraft(target){
+    if(!allowed())return;
+    try{
+      persist();
+      if(storeError)throw Error();
+      const previous=localStorage.getItem(key());
+      const backups=JSON.parse(localStorage.getItem(key()+'.graphs')||'[]');
+      if(nodes.length&&!backups.some(item=>item.content===previous)){
+        backups.unshift({time:Date.now(),content:previous});
+        localStorage.setItem(key()+'.graphs',JSON.stringify(backups));
+      }
+      const next=target?JSON.parse(target):{nodes:[],positions:{},current:'',seq:0};
+      localStorage.setItem(key(),JSON.stringify({...next,favorites}));
+      cache='';reset();
+      $('draftDialog').close();setPage('plan');log('draftSwitch',{count:nodes.length});
+    }catch{$('draftError').textContent='无法保存当前图，未切换。请检查浏览器存储。';}
+  }
+  $('newDraft').onclick=()=>switchDraft();
+  $('drafts').onclick=()=>{
+    $('draftError').textContent='';
+    $('savedDrafts').replaceChildren();
+    try{
+      const backups=JSON.parse(localStorage.getItem(key()+'.graphs')||'[]');
+      for(const item of backups){
+        const savedNodes=JSON.parse(item.content).nodes;
+        const label=new Date(item.time).toLocaleString()+' · '+savedNodes.length+' 节点 · '+savedNodes.filter(n=>n.type==='route').length+' 条航线';
+        $('savedDrafts').append(button(label,()=>switchDraft(item.content)));
+      }
+    }catch{$('draftError').textContent='无法读取本组草稿。';}
+    $('draftDialog').showModal();
+  };
   function select(id){
     current=id;link='';notice='';edits=[];redos=[];dirty=true;
     if(page==='plan')tool=active()?.type==='route'&&!locked?'draw':'pick';
     log('selectNode',{node:id});persist();render();
   }
   function setPage(next){
+    api.exitLocator();
     page=next;link='';tool=page==='live'?'pan':'pick';dirty=true;expanded=[];
     if(page==='plan'&&!entered&&!nodes.length&&api.members.length===api.ids.length)setMembers([]);
     if(page==='plan')entered=true;
@@ -68,7 +101,7 @@ function stationPlanner(api){
   for(const b of all('[data-tool]'))b.onclick=()=>{tool=b.dataset.tool;log('mapTool',{action:tool});render();};
   $('density').onchange=()=>{expanded=[];log('density',{action:$('density').value});render();};
   $('switchPage').onclick=()=>setPage(page==='graph'?'plan':'graph');
-  $('missionStatus').onclick=()=>setPage('graph');
+  $('missionStatus').onclick=$('stageLabel').onclick=()=>setPage(nodes.length?'graph':'plan');
   $('nodeList').onchange=e=>select(e.target.value);
   $('clearPicks').onclick=()=>pick([],'replace');
   $('justFocus').onclick=()=>pick([api.state.selectedVehicleId],'replace');
@@ -126,8 +159,9 @@ function stationPlanner(api){
   $('finishLine').onclick=()=>{tool='pick';notice='';render();};
   const cloneOption=new Option('按各机位置复制样线到全组','clone');
   $('template').add(cloneOption,1);
-  $('template').onchange=e=>{
-    const kind=e.target.value;e.target.value='';
+  $('template').onchange=e=>{const kind=e.target.value;e.target.value='';applyTemplate(kind);};
+  $('joinReturn').onclick=()=>applyTemplate('join');
+  function applyTemplate(kind){
     if(!allowed()||!kind)return;
     if(kind==='undo'&&beforeTemplate){
       ({nodes,seq,current,positions}=beforeTemplate);beforeTemplate=null;
@@ -485,7 +519,12 @@ function stationPlanner(api){
     $('picker').hidden=locked;
     for(const b of all('[data-tool=box],[data-tool=pick]'))b.hidden=locked;
     if(locked&&tool!=='pan')tool='pan';
-    $('taskWheel').hidden=$('template').hidden=locked;
+    $('taskWheel').hidden=$('template').hidden=$('joinReturn').hidden=locked;
+    $('drafts').hidden=locked;
+    $('drafts').disabled=api.blocked;
+    const readyForJoin=nodes.length>0&&nodes.every(v=>v.type==='route'&&v.points.length>=2&&!v.dependsOn.length)&&nodes.length<=30;
+    $('joinReturn').disabled=!allowed()||!readyForJoin;
+    $('joinReturn').title=readyForJoin?'等待所有航线完成，再等 3 秒，所有成员共同返航':'需要 1–30 条各有两个以上航点的独立航线';
     $('taskWheel').disabled=!allowed()||nodes.length>=32;
     $('template').disabled=api.blocked||!nodes.length;
     cloneOption.disabled=nodes.length!==1||active()?.type!=='route';
@@ -507,6 +546,7 @@ function stationPlanner(api){
     $('selection').hidden=locked;
     $('addRoute').hidden=$('addType').hidden=locked;
     $('justFocus').disabled=!api.ids.includes(api.state.selectedVehicleId)||api.blocked;
+    $('justFocus').textContent='只选 '+fmt(api.state.selectedVehicleId);
     $('switchPage').textContent=graph?'回地图':'任务图 →';
     if(dirty){
       properties();build();dirty=false;
@@ -524,19 +564,31 @@ function stationPlanner(api){
     $('missionStatus').dataset.tone=mission?F.signal(mission.status).tone:'';
     const summary=mission?(F.stage(nodes,mission)||labels[mission.status])+' · '+done+'/'+nodes.length+' 节点':nodes.length+' 个节点 · 草稿';
     const fail=mission?.nodes.find(n=>n.status==='failed');
-    $('missionStatus').hidden=!nodes.length;
-    $('missionStatus').textContent='任务图　'+summary+' ↗';
+    const phase=!nodes.length?'未建任务':!mission?'草稿':mission.status==='draft'?'已发布 · 未执行':labels[mission.status]||'未知';
+    const routeCount=nodes.filter(item=>item.type==='route').length;
+    const phaseText='任务图 · '+phase+(nodes.length?' '+(locked?done+'/':'')+nodes.length+' 节点':'');
+    $('editor').classList.toggle('empty',!nodes.length);
+    $('stageLabel').textContent=phaseText;
+    $('stageLabel').dataset.tone=mission?F.signal(mission.status).tone:'';
+    $('planTitle').textContent=phase;
+    $('planCount').textContent=routeCount+' 条航线 · '+nodes.length+' 节点'+(!mission&&targetIds.length?' · '+targetIds.length+' 架':'');
+    $('missionStatus').textContent=!nodes.length?'新建任务 →':mission?'任务图　'+summary+' ↗':'打开草稿 · '+routeCount+' 条航线 ↗';
     const missing=F.differences(nodes);
-    $('note').textContent=api.offline?'UE 未连接 · 上次回传':notice||storeError||issue||(!locked&&missing[0])||
-      (fail?fail.id+' '+(fail.reason||'执行失败'):summary+(mission?'':' · 发布后可派发'));
-    $('note').className=notice||issue||fail||(!locked&&missing.length)?'amber':'good';
+    const join=nodes.at(-1)?.type==='returnHome'&&nodes.at(-2)?.type==='wait'&&nodes.at(-1).dependsOn.includes(nodes.at(-2).id);
+    const guidance=graph&&join?F.reviewSummary(nodes):graph&&readyForJoin?'可直接汇合返航，或用任务轮盘加节点':summary+' · 核对后再确认执行';
+    $('note').textContent=api.offline?'UE 未连接 · 上次回传':notice||storeError||(nodes.length?issue:'选中飞机后点「＋ 航线」')||(!locked&&missing[0])||
+      (fail?fail.id+' '+(fail.reason||'执行失败'):mission?summary:guidance);
+    $('note').className=notice||(issue&&nodes.length)||fail||(!locked&&missing.length)?'amber':'good';
     $('publish').hidden=$('dispatch').hidden=locked;
     $('publish').disabled=!allowed()||!!issue||!!mission;
     $('dispatch').disabled=api.blocked||!!issue||!api.state.running;
     $('dispatch').textContent=mission&&mission.status!=='draft'?'再次派发':mission?'派发':'核对派发';
     $('toggleRun').hidden=$('stopFlow').hidden=!locked;
+    $('runHint').hidden=locked||!nodes.length||!!(mission&&mission.status!=='draft');
+    $('runHint').textContent=mission?'确认派发后可在这里暂停整图':'尚未派发 · 执行时可在这里暂停整图';
     $('toggleRun').disabled=$('stopFlow').disabled=api.blocked;
     $('toggleRun').textContent=mission?.status==='paused'?'继续整图':'暂停整图';
+    $('toggleRun').dataset.resume=String(mission?.status==='paused');
     const taskNodes=nodes.map(n=>{
       const status=mission?.nodes.find(v=>v.id===n.id)?.status;
       return {...n,status:status==='running'&&mission.status==='paused'?'paused':status};
@@ -600,5 +652,5 @@ function stationPlanner(api){
         if(level!==next){level=next;$('level').textContent=levels[level];log('level',{action:level});}
       }};
   }
-  return {update,overlaps,live,targets};
+  return {update,overlaps,live,targets,setPage,get page(){return page;}};
 }
