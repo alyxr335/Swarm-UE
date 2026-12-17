@@ -31,7 +31,7 @@ const read=async()=>C.validate(await (await fetch(C.origin+'/api/state')).json()
     await p.getByText('按机号',{exact:true}).click();await p.getByText('U03',{exact:true}).last().click();
     assert.deepEqual(await selected(),['v1','v2','v3']);
     await click('#wheel .centre');await p.getByText('收藏组',{exact:true}).click();await click('#wheel button:not(.centre)');
-    await click('#pickDialog [data-close]');assert.deepEqual(await selected(),['v1','v2']);
+    await click('#wheelDone');assert.deepEqual(await selected(),['v1','v2']);
     const levels=new Set();
     for(let i=0;i<7;i++){await click('#minus');levels.add(await p.innerText('#level'));}
     assert.ok(levels.has('任务群')&&levels.has('分队'));

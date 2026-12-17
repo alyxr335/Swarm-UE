@@ -76,40 +76,23 @@ function stationPlanner(api){
     const list=api.ids.filter(id=>ids.includes(id)?how!=='toggle'||!api.members.includes(id):how!=='replace'&&api.members.includes(id));
     expanded=list;setMembers(list);
   }
-  function wheel(menu='root'){
-    const group=api.ids.map(id=>api.state.vehicles.find(v=>v.id===id));
-    const alerts=F.alerts(group.map(v=>({...v,online:Station.online(api.state,v)})),api.state.alerts||[]);
-    const entries=menu==='root'?[['按机号','vehicle'],['按状态','state'],['按任务','tasks'],['收藏组','saved'],['全选',api.ids],['反选',api.ids.filter(id=>!api.members.includes(id))]]:
-      menu==='vehicle'?api.ids.map(id=>[fmt(id),[id]]):
-      menu==='state'?[['在线',group.filter(v=>Station.online(api.state,v)).map(v=>v.id)],['告警',[...alerts.keys()]],
-        ['悬停',group.filter(v=>v.flightState==='hover').map(v=>v.id)],['执行中',group.filter(v=>v.taskStatus==='executing').map(v=>v.id)],
-        ['暂停',group.filter(v=>v.taskStatus==='paused').map(v=>v.id)]]:
-      menu==='saved'?favorites.map((ids,i)=>['组 '+(i+1),ids]):
-      nodes.filter(n=>n.vehicleIds.length).map(n=>[title(n),n.vehicleIds]);
-    const ring=$('wheel');ring.replaceChildren();ring.classList.toggle('long',entries.length>8);
-    const centre=button(menu==='root'?'清空':'返回',()=>{if(menu==='root')pick([],'replace');wheel();});
-    centre.className='centre';ring.append(centre);
-    entries.forEach(([label,value],i)=>{
-      const list=Array.isArray(value),angle=i*2*Math.PI/entries.length;
-      const b=button(label,()=>{
-        if(!list){wheel(value);return;}
-        pick(value,menu==='vehicle'?'toggle':'replace');wheel(menu);
-      });
-      if(list){
-        b.title=idsText(value)||'无匹配成员';
-        pressed(b,!!value.length&&value.every(id=>api.members.includes(id)));
-        if(menu!=='vehicle')b.textContent+=' · '+value.length;
-      }
-      b.style.left=50+Math.sin(angle)*37+'%';b.style.top=50-Math.cos(angle)*39+'%';ring.append(b);
-    });
-    $('pickHint').textContent=(!entries.length?'暂无分组。':'')+'已选 '+(idsText(api.members)||'无');
-    $('saveSet').disabled=!api.members.length;
-  }
-  $('saveSet').onclick=()=>{
-    favorites=[[...api.members],...favorites.filter(ids=>ids.join()!==api.members.join())].slice(0,7);
-    persist();wheel('saved');
-  };
-  $('picker').onclick=$('chooseGroup').onclick=()=>{wheel();$('pickDialog').showModal();};
+  const wheel=stationWheel(api,{
+    nodes:()=>nodes,saved:()=>favorites,locked:()=>locked,add,
+    save(ids){
+      favorites=[ids,...favorites.filter(set=>ids.join()!==set.join())].slice(0,7);
+      persist();
+    },
+    canAdd(type){return type==='wait'||api.members.length>0||(type!=='route'&&F.upstream(nodes,[current]).length>0);},
+    target(type){
+      if(type==='wait')return current?'接在 '+current+' 之后':'起始节点';
+      const inherited=type==='route'?[]:F.upstream(nodes,[current]);
+      return idsText(inherited.length?inherited:api.members)||'请先选择飞机';
+    },
+    confirm(ids){pick(ids,'replace');log('wheelConfirm',{ids});}
+  });
+  addEventListener('keydown',e=>{
+    if(e.code==='KeyQ'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select,textarea')&&!document.querySelector('dialog[open]'))wheel.open();
+  });
   function add(type){
     if(!allowed()||!type||nodes.length>=32)return;
     const inherited=type!=='route'&&type!=='wait'&&current?F.upstream(nodes,[current]):[];
@@ -192,7 +175,7 @@ function stationPlanner(api){
     const row=document.createElement('div');row.className='bar';
     const inherited=F.upstream(nodes,n.dependsOn);
     const bound=span(n.type==='wait'?(inherited.length?'等 '+idsText(inherited)+' 完成':'定时等待'):(n.inherit?'继承 ':'绑定 ')+idsText(n.vehicleIds));
-    bound.style.color=F.color(n.id);row.append(bound);
+    bound.style.color=F.palette.neutral;row.append(bound);
     if(!locked){
       if(n.type!=='wait'){
         const bind=button('改用勾选',()=>{if(api.members.length&&allowed()){n.inherit=false;n.vehicleIds=[...api.members];change('bind',{ids:n.vehicleIds});}});
@@ -253,17 +236,45 @@ function stationPlanner(api){
       positions[n.id]=p;
     }
   }
+  // Keep the saved editor layout intact while all 5–7 concurrent rows are monitored.
+  function monitorPositions(){
+    if(!mission||!locked||targets().length>7)return;
+    const {depth}=F.topology(nodes),cols=[[],[],[]];
+    for(const n of nodes){
+      if(!cols[depth.get(n.id)])return;
+      cols[depth.get(n.id)].push(n.id);
+    }
+    const rows=Math.max(...cols.map(c=>c.length));
+    if(rows<5||rows>7)return;
+    const result={};
+    cols.forEach((col,i)=>col.forEach((id,j)=>{
+      result[id]={x:16+i*318,y:9+((rows-col.length)/2+j)*41};
+    }));
+    return result;
+  }
+  let compactGraph=false;
   function edges(){
-    const svg=$('edges'),size=Object.values(positions);
-    const w=Math.max(400,...size.map(p=>p.x+237)),h=Math.max(200,...size.map(p=>p.y+120));
+    const compact=monitorPositions(),layout=compact||positions;
+    const svg=$('edges'),size=Object.values(layout);
+    if(!!compact!==compactGraph){scale=1;$('scroll').scrollTo(0,0);}
+    compactGraph=!!compact;
+    $('nodes').classList.toggle('compactGraph',compactGraph);
+    if(compact)for(const n of nodes){
+      const info=$('flow'+n.id).querySelector('span');
+      if(n.vehicleIds.length>1)info.textContent=n.vehicleIds.length+' 架';
+      if(n.type==='wait')info.textContent='等 '+F.upstream(nodes,n.dependsOn).length+' 架';
+    }
+    $('layout').hidden=compactGraph;
+    const width=compact?260:190,height=compact?36:92;
+    const w=Math.max(400,...size.map(p=>p.x+width+(compact?16:47))),h=Math.max(200,...size.map(p=>p.y+height+(compact?9:28)));
     $('stage').style.cssText='width:'+w+'px;height:'+h+'px;transform:scale('+scale+')';
     $('bounds').style.cssText='width:'+w*scale+'px;height:'+h*scale+'px';
     svg.replaceChildren();
     for(const n of nodes){
-      const pos=positions[n.id],el=$('flow'+n.id);
+      const pos=layout[n.id],el=$('flow'+n.id);
       el.style.left=pos.x+'px';el.style.top=pos.y+'px';
       for(const id of n.dependsOn){
-        const from=positions[id],x=from.x+190,y=from.y+46,u=pos.x,v=pos.y+46;
+        const from=layout[id],x=from.x+width,y=from.y+height/2,u=pos.x,v=pos.y+height/2;
         const bend=Math.max(42,(u-x)*.46);
         const path=document.createElementNS('http://www.w3.org/2000/svg','path');
         path.setAttribute('d','M'+x+' '+y+' C'+(x+bend)+' '+y+' '+(u-bend)+' '+v+' '+u+' '+v);
@@ -276,14 +287,14 @@ function stationPlanner(api){
     if(!nodes.length)root.append(span('点右侧「＋ 航线」开始绘制，或添加动作节点'));
     for(const n of nodes){
       const el=document.createElement('article');el.id='flow'+n.id;el.className='node';
-      el.style.setProperty('--route',F.color(n.id));
+      el.style.setProperty('--route',F.palette.neutral);
       const main=button('',()=>{if(!drag?.moved)select(n.id);});
-      const heading=document.createElement('strong');heading.textContent=title(n);
+      const heading=document.createElement('strong');heading.textContent=F.icons[n.type]+' '+title(n);
       const info=span(n.type==='wait'?n.waitSeconds+' 秒 · 等 '+F.upstream(nodes,n.dependsOn).length+' 架':(n.inherit?'继承 ':'')+idsText(n.vehicleIds));
       info.title=info.textContent;
       const stat=span('');stat.className='progress';main.append(heading,info,stat);
       main.onpointerdown=e=>{
-        if(e.button!==0)return;
+        if(e.button!==0||compactGraph)return;
         main.setPointerCapture(e.pointerId);
         drag={x:e.clientX,y:e.clientY,origin:{...positions[n.id]},moved:false};
       };
@@ -314,7 +325,9 @@ function stationPlanner(api){
     for(const n of nodes){
       const el=$('flow'+n.id),r=mission?.nodes.find(v=>v.id===n.id);
       const state=r?.status||'pending';
-      const text=(state==='running'&&mission.status==='paused'?'已暂停':labels[state])+
+      const badge=F.signal(state==='running'&&mission.status==='paused'?'paused':state);
+      el.dataset.tone=badge.tone;
+      const text=badge.text+
         (state==='running'?' · '+(n.type==='wait'?Math.ceil(r.waitRemaining??n.waitSeconds)+' 秒':Math.round(r.progressPct||0)+'%'):'')+(r?.reason?' · '+r.reason:'');
       el.querySelector('.progress').textContent=text;
       el.dataset.state=state;el.classList.toggle('selected',n===active());
@@ -367,10 +380,11 @@ function stationPlanner(api){
     const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
     const k=Math.min(242/(w||.001),170/(h||.001));
     for(const n of paths){
-      const color=F.color(n.id);g.strokeStyle=g.fillStyle=color;g.lineWidth=2.5;g.beginPath();
+      const color=F.palette.neutral;g.strokeStyle=g.fillStyle=color;g.lineWidth=2.5;g.beginPath();
+      g.setLineDash([[],[9,4],[4,3],[12,3,3,3]][paths.indexOf(n)%4]);
       const route=n.points.map(p=>[173+(p.mapX-x-w/2)*k,119+(p.mapY-y-h/2)*k]);
       for(const p of route)g.lineTo(...p);
-      g.stroke();
+      g.stroke();g.setLineDash([]);
       route.forEach(([u,v],i)=>{
         g.beginPath();g.arc(u,v,i?3:5,0,Math.PI*2);g.fill();
         if(!i&&paths.length<=7){g.font='bold 15px Consolas';g.fillText(n.id+' '+fmt(n.vehicleIds[0]),u-16,v-11);}
@@ -388,7 +402,7 @@ function stationPlanner(api){
     $('reviewTitle').textContent=action==='start'?'派发至本机 UE · '+targets().length+' 架':'终止本次任务？';
     $('reviewList').replaceChildren(...nodes.map(n=>{
       const p=document.createElement('p');
-      p.style.borderLeft='3px solid '+F.color(n.id);p.textContent=title(n)+'　'+(idsText(n.vehicleIds)||n.waitSeconds+' 秒')+
+      p.style.borderLeft='3px solid '+F.palette.neutral;p.textContent=title(n)+'　'+(idsText(n.vehicleIds)||n.waitSeconds+' 秒')+
         (n.type==='route'?'　'+n.points.length+' 点 · '+n.speedMps+' m/s · '+n.aglM+' m':'')+
         (n.dependsOn.length?'　前序 '+n.dependsOn.join('、'):'　起始节点');return p;
     }));
@@ -461,14 +475,17 @@ function stationPlanner(api){
       b.hidden=b.dataset.tool==='draw'&&(livePage||active()?.type!=='route'||locked);
       pressed(b,tool===b.dataset.tool);
     }
-    const targetIds=targets(),n=active(),candidate=api.members;
+    const alerts=F.alerts(group,api.state.alerts||[]);
+    const preview=wheel.update(group,alerts);
+    const targetIds=targets(),n=active(),candidate=preview||api.members;
     const bulk=locked&&targetIds.length>7;
     $('groups').hidden=bulk;
     $('finishLine').hidden=tool!=='draw';
     $('picker').hidden=locked;
     for(const b of all('[data-tool=box],[data-tool=pick]'))b.hidden=locked;
     if(locked&&tool!=='pan')tool='pan';
-    $('template').hidden=locked;
+    $('taskWheel').hidden=$('template').hidden=locked;
+    $('taskWheel').disabled=!allowed()||nodes.length>=32;
     $('template').disabled=api.blocked||!nodes.length;
     cloneOption.disabled=nodes.length!==1||active()?.type!=='route';
     if(beforeTemplate&&$('template').options.length===5)$('template').add(new Option('撤回模板','undo'));
@@ -503,6 +520,7 @@ function stationPlanner(api){
     if(graph)graphStatus();
     const issue=F.issue(nodes,api.ids);
     const done=mission?.nodes.filter(n=>n.status==='completed').length||0;
+    $('missionStatus').dataset.tone=mission?F.signal(mission.status).tone:'';
     const summary=mission?(F.stage(nodes,mission)||labels[mission.status])+' · '+done+'/'+nodes.length+' 节点':nodes.length+' 个节点 · 草稿';
     const fail=mission?.nodes.find(n=>n.status==='failed');
     $('missionStatus').hidden=!nodes.length;
@@ -518,7 +536,10 @@ function stationPlanner(api){
     $('toggleRun').hidden=$('stopFlow').hidden=!locked;
     $('toggleRun').disabled=$('stopFlow').disabled=api.blocked;
     $('toggleRun').textContent=mission?.status==='paused'?'继续整图':'暂停整图';
-    const taskNodes=nodes.map(n=>({...n,status:mission?.nodes.find(v=>v.id===n.id)?.status}));
+    const taskNodes=nodes.map(n=>{
+      const status=mission?.nodes.find(v=>v.id===n.id)?.status;
+      return {...n,status:status==='running'&&mission.status==='paused'?'paused':status};
+    });
     const routes=taskNodes.filter(n=>n.type==='route');
     $('fitRoutes').hidden=!routes.length;
     const teams={};
@@ -531,12 +552,11 @@ function stationPlanner(api){
         const b=button(n.id+' · '+n.vehicleIds.length,()=>{
           select(n.id);pick(n.vehicleIds,'replace');
         });
-        b.title=title(n)+' '+idsText(n.vehicleIds);b.style.color=F.color(n.id);b.dataset.team=n.id;
+        b.title=title(n)+' '+idsText(n.vehicleIds);b.style.color=F.palette.neutral;b.dataset.team=n.id;
         return b;
       });
       $('groups').replaceChildren(...chips);previousGroups=sig;
     }
-    const alerts=F.alerts(group,api.state.alerts||[]);
     const watch=$('fleetProgress');
     watch.hidden=!locked;
     if(locked){
@@ -550,8 +570,8 @@ function stationPlanner(api){
         const id=visible[i],v=group.find(v=>v.id===id);
         const task=mission.nodes.find(t=>t.status==='running'&&t.vehicleIds.includes(id));
         const a=alerts.get(id);
-        el.classList.toggle('amber',!!a);pressed(el,id===api.state.selectedVehicleId);
-        el.textContent=fmt(id)+'　'+(a?a.severity+' '+({battery:'低电量',offline:'失联',link:'链路',video:'视频'}[a.type]||a.type):task?F.names[task.type]+' '+Math.round(v.progressPct)+'%':targetIds.includes(id)?'悬停':'');
+        el.dataset.tone=a?F.alarm(a).tone:task?'yellow':'';pressed(el,id===api.state.selectedVehicleId);
+        el.textContent=fmt(id)+'　'+(a?F.alarm(a).text:task?F.names[task.type]+' '+Math.round(v.progressPct)+'%':targetIds.includes(id)?'悬停':'');
         el.disabled=api.blocked;
       }
     }
@@ -562,14 +582,16 @@ function stationPlanner(api){
     else if(api.state.nativeFocusVehicleId&&api.state.nativeLayout==='quad')$('mode').textContent='四路聚焦';
     for(const b of $('groups').children){
       const n=taskNodes.find(n=>n.id===b.dataset.team),r=mission?.nodes.find(v=>v.id===n.id);
-      const warnings=n.vehicleIds.filter(id=>alerts.has(id)).length;
+      const issues=n.vehicleIds.map(id=>alerts.get(id)).filter(Boolean).sort((a,b)=>a.severity.localeCompare(b.severity));
+      const warnings=issues.length;
+      b.dataset.tone=warnings?F.alarm(issues[0]).tone:F.signal(n.status).tone;
       const suffix=r?.status==='running'?Math.round(r.progressPct||0)+'%':r?.status==='completed'?'✓':'';
       const text=n.id+' · '+n.vehicleIds.length+(suffix?'  '+suffix:'')+(warnings?'  !'+warnings:'');
       if(b.textContent!==text)b.textContent=text;
       pressed(b,b.dataset.team===current);
     }
     $('mapHint').textContent=bulk?'分组监看 · 组内平均进度 · 点击展开':({draw:current+' · 空白加点，点机换线',pan:'白圈 上屏 · ✓ 勾选 · 滚轮缩放',box:'拖框选机 · Shift 追加',pick:'点击选机 · Shift 多选 · 双击选附近'})[tool];
-    return {routes,teams,alerts,tool,bulk,split,videoState:mission?.status==='paused'?'PAUSED':'LIVE',active:locked?'':current,expanded,
+    return {routes,teams,alerts,preview,tool,bulk,split,videoState:mission?.status==='paused'?'PAUSED':'LIVE',active:locked?'':current,expanded,
       quiet:locked||page==='plan'||api.ids.length>7,switchRoute,far:()=>level==='group',
       moving:mission?.nodes.filter(v=>v.status==='running').flatMap(n=>n.vehicleIds)||[],
       density:$('density').value,pick,edit,expand(ids){expanded=expanded.join()===ids.join()?[]:ids;render();},

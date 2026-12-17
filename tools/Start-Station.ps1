@@ -16,6 +16,7 @@ $files=@('station.html','station.css','station-core.js','station-map.js','statio
     'station-planner.css','station-flow.js','station-planner.js',
     'station-a.html','station-a.css','station-a-core.js','station-a-map.js','station-a-monitor.js','station-a.js',
     'station-a-planner.css','station-a-flow.js','station-a-planner.js','station-capacity.css',
+    'station-wheel.js','station-signals.css',
     'study.html','study.css','study-model.js','study-import.js','study-scene.js','study.js')
 $manifest=Join-Path $web 'station-lab-hashes.json'
 $previous=if(Test-Path -LiteralPath $manifest){Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json}

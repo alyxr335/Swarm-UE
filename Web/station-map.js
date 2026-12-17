@@ -29,7 +29,7 @@ function stationMap(canvas,choose,trace){
         const z=(a*(1-fu)+b*fu)*(1-fv)+(c*(1-fu)+d*fu)*fv;
         const band=Math.abs(z-5*Math.round(z/5));
         const shade=clamp((z-630)*.55,-22,26)+Math.max(0,1-band/.27)*19;
-        data[p]=32+shade;data[p+1]=61+shade;data[p+2]=69+shade*.7;data[p+3]=255;
+        data[p]=42+shade;data[p+1]=47+shade;data[p+2]=50+shade;data[p+3]=255;
       }
     }
     g.putImageData(image,0,0);
@@ -80,10 +80,10 @@ function stationMap(canvas,choose,trace){
     const compact=ui.bulk&&!near;
     const active=ui.routes.find(n=>n.id===ui.active);
     handles=[];
-    for(const p of paths)line(p.map(xy),'#ffd28b',2,[6,5]);
+    for(const p of paths)line(p.map(xy),'#e9eced',2,[6,5]);
     const drawn=new Set();
     for(const n of [...ui.routes].sort((a,b)=>Number(a===active)-Number(b===active))){
-      const selected=n===active&&!far,clr=F.color(n.id);
+      const selected=n===active&&!far,clr=F.signal(n.status).color;
       const secondary=compact&&!selected&&!n.vehicleIds.includes(focus)&&!n.vehicleIds.some(id=>ui.alerts.has(id));
       const muted=secondary||ui.quiet&&!selected&&!n.vehicleIds.includes(focus)&&n.status!=='running';
       ctx.globalAlpha=muted?.36:1;
@@ -123,12 +123,12 @@ function stationMap(canvas,choose,trace){
     const items=group.map(v=>{
       const [x,y]=project(v.xM,v.yM),team=ui.teams[v.id];
       if((near&&!ui.quiet)||!compact&&ui.moving.includes(v.id)||v.id===focus||ui.alerts.has(v.id)||active?.vehicleIds.includes(v.id))
-        line((tracks[v.id]||[]).map(p=>project(...p)),team?F.color(team):'#8ffff9a6',2);
+        line((tracks[v.id]||[]).map(p=>project(...p)),'#cbd1d586',2);
       return {...v,x,y,parent:team?'任务群':'待命',team:compact&&team?('组 '+(1+Math.floor(group.indexOf(v)/5))):team||v.squadId||'待命'};
     });
     const seen=new Set(),markers=[];
     const reserved=[...items.filter(v=>!compact||v.id===focus||ui.alerts.has(v.id)).map(v=>[v.x,v.y,23,23]),...handles.map(([x,y])=>[x,y,14,14])];
-    function labelAt(x,y,text,clr,size,offset){
+    function labelAt(x,y,text,clr,size,offset,fill){
       ctx.font='bold '+size+'px "Segoe UI","Microsoft YaHei"';
       const width=ctx.measureText(text).width/2+9;
       const opts=[[0,offset],[width+26,0],[-width-26,0],[0,-offset],[width+22,28],[-width-22,28],
@@ -146,8 +146,8 @@ function stationMap(canvas,choose,trace){
         }
       }
       const [u,v]=pos||[x,y+offset];
-      if(Math.hypot(u-x,v-y)>40)line([[x,y],[u,v]],clr+'a0');
-      reserved.push([u,v,width,12]);tag(u,v,text,clr,size);
+      if(Math.hypot(u-x,v-y)>40)line([[x,y],[u,v]],(fill||clr)+'a0');
+      reserved.push([u,v,width,12]);tag(u,v,text,clr,size,fill);
       return {x:u,y:v,half:width};
     }
     hits=[];
@@ -170,16 +170,15 @@ function stationMap(canvas,choose,trace){
         }
       }
       markers.push({x,y});
-      const chosen=scope.includes(v.id),clr=alert?'#ffac83':ui.teams[v.id]?F.color(v.team):chosen?'#6bf5d7':'#c6dae2';
+      const chosen=scope.includes(v.id),clr=alert?F.alarm(alert).color:chosen?'#ffffff':'#c6cbcc';
       const r=forced?13:17;
       if(focus===v.id)dot(x,y,r+5,'#112431b3','#fff');
-      dot(x,y,r,chosen?'#103d39':'#122530',clr);
+      dot(x,y,r,chosen?'#414749':'#171a1c',clr);
       ctx.font='bold 14px Consolas';ctx.fillStyle=clr;ctx.fillText(v.id.padStart(2,'0'),x,y+5);
-      if(chosen){dot(x+r-3,y-r+3,7,'#64edd1');line([[x+r-7,y-r+3],[x+r-4,y-r+6],[x+r+1,y-r]],'#103533',2);}
+      if(chosen){dot(x+r-3,y-r+3,7,'#ffffff');line([[x+r-7,y-r+3],[x+r-4,y-r+6],[x+r+1,y-r]],'#103533',2);}
       if(alert||near&&(!ui.quiet||v.id===focus||active?.vehicleIds.includes(v.id))){
-        const kind=({offline:'失联 · 末位未知',battery:'电量',link:'链路',video:'视频'})[alert?.type]||alert?.type;
-        const label=alert?alert.severity+' '+kind:(ui.teams[v.id]?v.team+' · ':'')+Math.round(v.batteryPct)+'% '+Math.round(v.aglM)+' m';
-        labelAt(x,y,label,alert?'#ffae86':'#e1edf6',12,r+20);
+        const label=alert?F.alarm(alert).text+(!v.online?' · 最后位置':''):(ui.teams[v.id]?v.team+' · ':'')+Math.round(v.batteryPct)+'% '+Math.round(v.aglM)+' m';
+        labelAt(x,y,label,alert?'#16191a':'#e9eced',12,r+20,alert?clr:null);
       }
       hits.push({x,y,r:r+5,ids:[v.id]});
     };
@@ -189,7 +188,7 @@ function stationMap(canvas,choose,trace){
       const xs=list.map(v=>v.x),ys=list.map(v=>v.y);
       const x=xs.reduce((a,b)=>a+b)/list.length,y=ys.reduce((a,b)=>a+b)/list.length;
       const r=Math.max(...list.map(v=>Math.hypot(x-v.x,y-v.y)))+15;
-      const clr=compact?'#80e8ff':far?'#80e8ff':F.color(key);
+      const clr='#e9eced';
       ctx.setLineDash([5,5]);dot(x,y,r,clr+'10',clr+'68');ctx.setLineDash([]);
       const warns=list.map(v=>ui.alerts.get(v.id)).filter(Boolean).sort((a,b)=>a.severity.localeCompare(b.severity));
       const count=list.filter(v=>scope.includes(v.id)).length;
@@ -197,25 +196,25 @@ function stationMap(canvas,choose,trace){
       const ids=list.map(v=>Number(v.id)).sort((a,b)=>a-b);
       const range=ids.at(-1)-ids[0]===ids.length-1?ids[0]+'–'+ids.at(-1):ids.join('/');
       const caption=compact&&!far?'U'+range:key+' ×'+list.length;
-      const label=caption+(compact?' · '+Math.round(list.reduce((s,v)=>s+(v.progressPct||0),0)/list.length)+'%':count?'  ✓'+count:'')+(warns.length?'  '+warns[0].severity+' !'+warns.length:'');
-      const tagHit=labelAt(x,y,label,warns.length?'#ffb684':clr,14,-40);
+      const label=caption+(compact?' · '+Math.round(list.reduce((s,v)=>s+(v.progressPct||0),0)/list.length)+'%':count?'  ✓'+count:'')+(warns.length?'  '+warns[0].severity+' !'+warns.length+' '+F.breakdown(warns):'');
+      const tagHit=labelAt(x,y,label,warns.length?'#16191a':clr,14,-40,warns.length?F.alarm(warns[0]).color:null);
       hits.push({x,y,r:18,ids:list.map(v=>v.id)},{...tagHit,r:19,ids:list.map(v=>v.id)});
     }
     for(const s of sets)if(s.items.length===1)single(s.items[0]);
     for(const v of items)if(ui.alerts.has(v.id)||v.id===focus||(!far&&ui.expanded.includes(v.id)))single(v,true);
     // Keep editable points above telemetry at the same position.
     handles.forEach(([x,y],i)=>{
-      dot(x,y,10,'#0c222b',F.color(active.id));ctx.fillStyle=F.color(active.id);ctx.font='bold 12px Consolas';ctx.fillText(i+1,x,y+4);
+      dot(x,y,10,'#0c222b',F.palette.neutral);ctx.fillStyle=F.palette.neutral;ctx.font='bold 12px Consolas';ctx.fillText(i+1,x,y+4);
     });
     if(drag?.mode==='box'){
-      ctx.fillStyle='#53eccb30';ctx.fillRect(drag.x,drag.y,drag.u-drag.x,drag.v-drag.y);
-      ctx.strokeStyle='#64edd1';ctx.strokeRect(drag.x,drag.y,drag.u-drag.x,drag.v-drag.y);
+      ctx.fillStyle='#ffffff30';ctx.fillRect(drag.x,drag.y,drag.u-drag.x,drag.v-drag.y);
+      ctx.strokeStyle='#ffffff';ctx.strokeRect(drag.x,drag.y,drag.u-drag.x,drag.v-drag.y);
     }
   }
-  function tag(x,y,label,color,size=12){
+  function tag(x,y,label,color,size=12,fill){
     ctx.font='bold '+size+'px "Segoe UI","Microsoft YaHei"';
     const width=ctx.measureText(label).width+14;
-    ctx.fillStyle='#091a27ee';ctx.fillRect(x-width/2,y-size/2-5,width,size+10);
+    ctx.fillStyle=fill||'#111416ef';ctx.fillRect(x-width/2,y-size/2-5,width,size+10);
     ctx.fillStyle=color;ctx.fillText(label,x,y+size*.35);
   }
   let ui,previous,hits=[],handles=[],timer,lastTap,fitted=true;

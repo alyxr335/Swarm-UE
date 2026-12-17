@@ -1,0 +1,79 @@
+/* Neutral chrome keeps hue available for urgency and task progress. */
+:root{--bg:#111416;--surface:#1b1e21;--button:#282d31;--border:#40464a;--muted:#b9bfc3;--mint:#e9eced;--amber:var(--yellow);color:#f4f5f6}
+nav,#routePreview{background:#101214}
+button:hover:enabled,button[aria-pressed=true]:hover{background:#42484c;border-color:#d6dbdd}
+button[aria-pressed=true],#record.on{background:#393f43;border-color:#e9eced;color:white}
+button.main,#toggleRun{background:#f4f5f6;color:#131617;border-color:#fff}
+button.main:hover:enabled,#toggleRun:hover:enabled{background:#d8dcdf}
+#health.good,.flag.done{color:var(--green)}
+#stopFlow{border-color:var(--red);color:var(--red)}
+#banner,.legend,.mapHead,.zoom button{background:#181b1eef;border-color:var(--border)}
+#board{background:radial-gradient(#373c40 1px,transparent 1px) 0 0/20px 20px,#121518}
+#board .bar,#reviewList p,.port,.card{background:#202428}
+#edges{stroke:#939a9e}
+.node>button:first-child{background:#282d30;color:#fff;border-left-color:var(--signal)}
+.node.selected>button:first-child{outline-color:white}
+.node .progress{padding:1px 6px;border-radius:3px;width:fit-content;max-width:100%;font-size:12px;font-weight:700;background:var(--signal);color:#111416}
+.node .port{border-color:#9ba3a7}
+[data-tone=neutral]{--signal:var(--neutral)}
+[data-tone=yellow],[data-alert=yellow]{--signal:var(--yellow)}
+[data-tone=green],[data-alert=green]{--signal:var(--green)}
+[data-tone=red],[data-alert=red]{--signal:var(--red)}
+#fleetProgress button[data-tone]:not([data-tone=""]),#missionStatus[data-tone]:not([data-tone=""]),#groups button[data-tone]:not([data-tone=neutral]),#pickAlerts,.card [data-tone]:not([data-tone=""]),#wheel [data-alert]:not([data-alert=""]) small{background:var(--signal);color:#131516!important;border-color:transparent;font-weight:650}
+#groups button[aria-pressed=true]{outline:1px solid white;outline-offset:-3px}
+#groups button[aria-pressed=true]:not([data-tone=neutral]){outline-color:#191c1e}
+.card.member{background:#34393c}
+.card.focus{outline-color:white}
+.card [data-tone]:not([data-tone=""]){padding:0 4px;border-radius:3px;width:fit-content}
+.card .pick{background:transparent}
+.kind{float:right;font-size:12px;color:var(--muted);margin:1px 0 0 3px}
+.flag{overflow:hidden;text-overflow:ellipsis}
+#reviewText{color:#f3f4f5}
+dialog{border-color:#555c61}
+dialog::backdrop{background:#070809a8}
+#pickDialog{width:min(770px,97vw);padding:18px 22px;background:#191c1f;max-height:97dvh}
+#pickDialog[open]{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:24px}
+#wheel{width:min(410px,85dvh,52vw);aspect-ratio:1;position:relative;touch-action:none;user-select:none;cursor:pointer}
+#wheel svg{display:block;width:100%;height:100%}
+#wheel path{fill:#2d3236;stroke:#495054;stroke-width:.8}
+#wheel .rim{fill:#444b4e}
+#wheel g:hover path{fill:#51585d}
+#wheel g.marked path{fill:#dce0e1;stroke:white}
+#wheel g.marked .rim{fill:#fff}
+#wheel button{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;align-content:center;gap:2px;background:none;border:none;padding:0;min-height:38px;font-size:clamp(13px,1.8vw,16px);font-weight:650;white-space:nowrap}
+#wheel button small{font-size:12px;color:#c4ccd0;font-weight:400;padding:0 3px;border-radius:3px}
+#wheel button[aria-pressed=true],#wheel button[aria-pressed=true] small{color:#131618}
+#wheel button[aria-pressed=true] span:before{content:'✓ ';font-size:12px}
+#wheel button svg{color:inherit;width:28px;height:26px}
+#wheel button svg path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#wheel button{touch-action:none}
+#wheel button small{max-width:calc(min(410px,85dvh,52vw) * .265);overflow:hidden;text-overflow:ellipsis}
+#wheel button:hover{background:transparent}
+#wheel button:hover span{text-decoration:underline;text-underline-offset:3px}
+.compactGraph .node{width:260px;height:36px}
+.compactGraph .port{display:none}
+.compactGraph .node>button:first-child{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:3px 7px;min-height:36px;gap:7px;cursor:pointer}
+.compactGraph .node strong{font-size:13px;white-space:nowrap}
+.compactGraph .node .progress{font-size:12px;padding-inline:4px}
+#wheel .centre{left:50%;top:50%;width:35%;aspect-ratio:1;border-radius:50%;background:#111416;border:1px solid var(--border);font-size:17px}
+#wheel .centre:disabled{opacity:1}
+#wheelPanel{min-width:0;display:flex;flex-direction:column;gap:11px}
+.wheelNav,#wheelPages,#wheelOps{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#wheelOps button{flex:1;padding:3px}
+#wheelPanel button{font-size:14px;min-height:36px;padding:5px 8px}
+#wheelPanel p,#wheelOrigin,#wheelPages{font-size:13px;color:var(--muted);margin:0}
+#wheelPanel h2{font-size:23px}
+#pickHint{border-top:1px solid var(--border);padding-top:10px;font-weight:600;min-height:48px;max-height:86px;overflow:auto}
+#pickAlerts{font-size:13px;padding:4px 7px;border-radius:4px;max-height:50px;overflow:auto}
+#wheelPanel .line{margin:0}
+@media(max-height:480px){
+  #pickDialog{padding:10px 18px}
+  #wheelPanel{gap:6px}
+  #wheelPanel button{min-height:32px}
+  #pickHint{min-height:34px}
+}
+@media(max-width:750px){
+  #pickDialog[open]{grid-template-columns:1fr;gap:8px}
+  #wheel{width:min(86vw,390px);margin:auto}
+  #wheelPanel{gap:6px}
+}

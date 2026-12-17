@@ -12,6 +12,7 @@
   let state,ids=[],members=[],jobs=[],pending=null,connected=false,busy=false,loading=false;
   let tracks={},marks={},lastView='',lastSample=0,lastRead=0,record=null,started=0,archive=[],warn='',resetMap=false;
   let auxiliary=null,subject='',monitored=[],autoFrame=!!titleKey;
+  for(const [key,value] of Object.entries(StationFlow.palette))document.documentElement.style.setProperty('--'+key,value);
   const archiveKey='swarm.station.history.b1';
   try{archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');if(!Array.isArray(archive))archive=[];}catch{archive=[];}
   const map=stationMap($('terrain'),id=>look(id),kind=>log(kind));
@@ -30,7 +31,8 @@
   function showBanner(text){
     $('banner').hidden=!text;$('banner').textContent=text;
   }
-  let bank=0,bankSize=6;
+  let bank=0,bankSize=6,demo=false;
+  try{demo=sessionStorage.getItem('station.models')==='demo';}catch{}
   function resetGroup(first,count){
     const next=C.cohort(state,first,count);
     ids=next;members=$('editor').hidden?[...ids]:[];marks={};tracks={};jobs=[];monitored=[];resetMap=true;
@@ -45,7 +47,7 @@
     }));
     $('fleet').replaceChildren(...ids.map(id=>{
       const div=document.createElement('div');div.className='card';div.id='v'+id;
-      div.innerHTML='<button class="look"><span class="cardtop"><b></b><span></span></span><span class="metrics"></span><span class="flag"></span></button><button class="pick"></button>';
+      div.innerHTML='<button class="look"><span class="cardtop"><b></b><span></span></span><span class="metrics"></span><span class="kind"></span><span class="flag"></span></button><button class="pick"></button>';
       div.querySelector('b').textContent='U'+fmt(id);
       const pick=div.querySelector('.pick');
       pick.setAttribute('aria-label','勾选 '+id+' 号为任务对象');
@@ -207,6 +209,7 @@
   $('fitRoutes').onclick=()=>{map.fit(true);log('fitRoutes');};
   for(const [id,factor] of [['plus',1.3],['minus',1/1.3]])$(id).onclick=()=>{map.zoom(factor);log('zoom',{factor});};
   $('setup').onclick=()=>{
+    $('typeSource').value=demo?'demo':'ue';
     $('subject').value=subject;$('first').max=state.vehicles.length;$('first').value=ids[0];$('size').value=ids.length;
     $('setupNote').textContent='切组会清空本页核查标记，任务执行中请先结束任务。';
     $('settings').showModal();
@@ -220,6 +223,8 @@
         if(planner.overlaps(ids)||ids.some(id=>['executing','paused'].includes(vehicle(id).taskStatus)))throw Error('本组仍有任务，请先结束任务再切组。');
         resetGroup(first,size);
       }
+      demo=$('typeSource').value==='demo';
+      try{sessionStorage.setItem('station.models',demo?'demo':'ue');}catch{}
       subject=$('subject').value;
       $('settings').close();operate(()=>setView('overview',ids[0]));
     }catch(err){$('setupNote').textContent=err.message;}
@@ -237,7 +242,7 @@
     $('setup').disabled=blocked||!!record;
     if(!state)return;
     const id=focus(),v=vehicle(id),mode=view(),inside=ids.includes(id);
-    const visible=ids.map(i=>({...vehicle(i),online:!offline&&C.online(state,vehicle(i))}));
+    const visible=ids.map(i=>({...vehicle(i),modelName:StationFlow.model(vehicle(i),demo),online:!offline&&C.online(state,vehicle(i))}));
     $('count').textContent=visible.filter(v=>v.online).length+'/'+ids.length+' 在线 · UE 共 '+state.vehicles.length+' 架';
     $('focus').textContent=offline?'—':(mode==='quad'&&!state.nativeFocusVehicleId?'四路':(inside?'':'组外 ')+'U'+fmt(id));
     $('mode').textContent=offline?'等待同步':(state.running?'':'仿真暂停 · ')+(modes[mode]||mode);
@@ -276,7 +281,8 @@
     $('receipts').disabled=!jobs.length;
     const ui=planner.update(visible);
     const warnings=ui.alerts;
-    const assigned=planner.live()?planner.targets():members;
+    const assigned=planner.live()?planner.targets():ui.preview||members;
+    if(ui.preview)$('members').textContent='预选成员 '+assigned.length+'/'+ids.length;
     const composite=titleKey&&ui.split.length?' [views '+ui.split.length+' '+ui.split.map(i=>'U'+fmt(i)).join(',')+' '+ui.videoState+']':'';
     if(document.title!==baseTitle+composite)document.title=baseTitle+composite;
     for(const [i,b] of [...$('pages').children].entries()){
@@ -293,14 +299,18 @@
       card.classList.toggle('focus',id===item.id&&!offline);card.classList.toggle('member',picked);
       card.querySelector('.pick').setAttribute('aria-pressed',picked);
       const status=card.querySelector('.cardtop span');
-      status.textContent=!item.online?'失联':item.taskStatus==='paused'?'暂停':
+      status.textContent=!item.online?'未知':item.taskStatus==='paused'?'暂停':
         ({route:'巡检',returnHome:'返航',hover:'悬停',manual:'手动'})[item.flightState]||item.flightState;
-      status.className=item.online?'':'amber';
+      status.dataset.tone=!item.online?'red':['paused','executing'].includes(item.taskStatus)?'yellow':'';
+      const kind=card.querySelector('.kind');
+      kind.textContent=(demo?'演练·':'')+item.modelName;
       card.querySelector('.metrics').textContent=item.online?'电量 '+Math.round(item.batteryPct)+'% · '+Math.round(item.aglM)+' m':'遥测不可用';
       const flag=card.querySelector('.flag');
       flag.className='flag '+(mark==='ok'?'done':mark||'');
       const progress=['executing','paused'].includes(item.taskStatus)?Math.round(item.progressPct)+'% · ':'';
-      flag.textContent=warnings.has(item.id)?'异常 · '+({battery:'低电量',offline:'失联',link:'链路',video:'视频'}[warnings.get(item.id).type]||warnings.get(item.id).type):progress+(mark==='ok'?'已通过':mark==='review'?'需复查':'未核查');
+      const alert=warnings.has(item.id)?StationFlow.alarm(warnings.get(item.id)):null;
+      flag.dataset.tone=alert?.tone||'';
+      flag.textContent=alert?alert.text:progress+(mark==='ok'?'已通过':mark==='review'?'需复查':'未核查');
     }
     const paths=(pending?.action==='inspect'?pending.jobs:monitored).filter(j=>j.points).map(j=>j.points);
     map.update({frame:state.coordinateFrame,group:visible,focus:id,scope:assigned,paths,tracks,ui,reset:resetMap});resetMap=false;
@@ -462,7 +472,7 @@
     if(record){finish('submitted');return;}
     if(frozen())return;
     marks={};started=performance.now();lastSample=-1000;lastView='';
-    record={version:2,variant:'B',source:state.source,sessionId:state.sessionId,id:new Date().toISOString(),subject,
+    record={version:2,variant:'B',modelSource:demo?'demo':'ue',source:state.source,sessionId:state.sessionId,id:new Date().toISOString(),subject,
       ids:[...ids],screen:[innerWidth,innerHeight],events:[],samples:[]};
     log('start');monitor();sample();render();
     message('记录中 · 核查标记已清空，结束记录不停止飞行。');
@@ -479,7 +489,7 @@
     if(el)log('interaction',{action:el.id||el.dataset.page||el.dataset.tool||el.className||el.tagName});
   },true);
   const planner=stationPlanner({$,setMembers,render,log,operate,send,refresh,setView,look,
-    get state(){return state;},get ids(){return ids;},get members(){return members;},
+    get demo(){return demo;},get state(){return state;},get ids(){return ids;},get members(){return members;},
     get blocked(){return frozen()||busy||!!pending;},get offline(){return frozen();}});
   render();
   if(local())poll();else showBanner('请双击项目根目录 Start-Station.cmd，连接 UE 原生窗口');

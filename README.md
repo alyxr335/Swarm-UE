@@ -8,6 +8,15 @@
 
 ## UE 双屏操作实验
 
+### 协作版工作日志
+
+| 版本 | 主要改动 | 对照基线 |
+| --- | --- | --- |
+| [05 · 轮盘选机与状态颜色](docs/05-station-wheel.md) | 5–7 架选机、任务轮盘、分级告警、并行进度同屏 | `1333a4c` |
+| [04 · 批量编排与监看](docs/04-station-capacity.md) | A/B 版操作对照与原始试验范围 | `71d95e0` |
+
+在 GitHub 上点击版本标题即可查看图文。最新操作台使用 [Start-Station.cmd](Start-Station.cmd)，按 Q 打开轮盘。在「实验设置」里可切换机型来源。默认保留 UE 回传类型，混合演练只改变下屏标签。
+
 ### 本轮 A/B 对照 · 熟练操作容量
 
 双击 [Start-Control.cmd](Start-Control.cmd) 运行 A 版（基线 `71d95e0`），双击 [Start-Station.cmd](Start-Station.cmd) 运行 B 版。两版隔离网页草稿与记录，共享本机 UE 进程。请按顺序使用，正式对照时每轮取相同初始场景、空草稿和参与机组，避免同时操作。详见 [04 · 从两架到二十架](docs/Station-Capacity.html)。

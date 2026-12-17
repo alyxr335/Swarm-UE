@@ -5,8 +5,29 @@
 })(globalThis,()=>{
   'use strict';
   const names={route:'航线',wait:'等待',hover:'悬停',returnHome:'返航',gimbal:'云台'};
-  const colors=['#60efd3','#ffbe70','#a7afff','#fb93b7','#77d5ff','#dbe881','#ce9dfd'];
-  const color=id=>colors[(Number(id.slice(1))-1)%colors.length]||'#acc8d8';
+  const icons={route:'↗',wait:'◷',hover:'Ⅱ',returnHome:'⌂',gimbal:'◎'};
+  const palette={neutral:'#e9eced',green:'#78db99',yellow:'#ffda60',red:'#ff8581'};
+  const stages={pending:['○ 待执行','neutral'],draft:['○ 草稿','neutral'],running:['▶ 执行中','yellow'],paused:['Ⅱ 已暂停','yellow'],completed:['✓ 已完成','green'],failed:['! 失败','red'],blocked:['× 阻塞','red'],stopped:['■ 已终止','neutral']};
+  function signal(state){
+    const [text,tone]=stages[state]||['? 未知','neutral'];
+    return {text,tone,color:palette[tone]};
+  }
+  const alarmTypes={battery:'低电量',offline:'失联·未知',stale:'过期·未知',link:'链路',video:'视频',position:'位置',latency:'延迟'};
+  function alarm(a){
+    const tone=({P0:'red',P1:'red',P2:'yellow',P3:'green'})[a.severity]||'neutral';
+    return {text:'! '+a.severity+' '+(alarmTypes[a.type]||a.type),tone,color:palette[tone]};
+  }
+  function model(v,demo=false){
+    const type=demo?['multirotor','fixedWing','vtol'][(Number(v.id)-1)%3]:v.type;
+    return ({multirotor:'多旋翼',fixedWing:'固定翼',fixed_wing:'固定翼',vtol:'复合翼'})[type]||type||'未知';
+  }
+  function breakdown(warnings){
+    const counts=new Map();
+    for(const warning of warnings){
+      for(const kind of new Set(warning.kinds||[warning.type]))counts.set(kind,(counts.get(kind)||0)+1);
+    }
+    return [...counts].map(([kind,count])=>(alarmTypes[kind]||kind)+'×'+count).join(' ');
+  }
   const ranges={speedMps:['速度 m/s',1,20],aglM:['相对高度 m',5,500],waitSeconds:['等待秒数',.1,3600],
     yawDeg:['偏航 °',-180,180],pitchDeg:['俯仰 °',-90,20],fovDeg:['视场 °',20,100]};
   const fields={route:['speedMps','aglM'],wait:['waitSeconds'],hover:[],returnHome:[],gimbal:['yawDeg','pitchDeg','fovDeg']};
@@ -81,8 +102,11 @@
     const byId=new Map();
     for(const v of group){
       const items=list.filter(a=>a.vehicleId===v.id&&!a.acknowledged);
-      if(!v.online)items.unshift({type:'offline',severity:'P0'});
-      if(items.length)byId.set(v.id,items.sort((a,b)=>a.severity.localeCompare(b.severity))[0]);
+      if(!v.online)items.unshift({type:v.linkState==='connected'?'stale':'offline',severity:'P0'});
+      if(items.length){
+        items.sort((a,b)=>a.severity.localeCompare(b.severity));
+        byId.set(v.id,{...items[0],kinds:items.map(a=>a.type)});
+      }
     }
     return byId;
   }
@@ -192,5 +216,5 @@
     const error=issue(nodes,ids);if(error)throw Error(error);
     return {nodes,seq};
   }
-  return {names,ranges,fields,color,create,issue,topology,encode,level,point,alerts,clusters,upstream,sync,compose,differences,stage,replicate,reviewSummary};
+  return {names,ranges,fields,breakdown,signal,alarm,model,icons,palette,create,issue,topology,encode,level,point,alerts,clusters,upstream,sync,compose,differences,stage,replicate,reviewSummary};
 });

@@ -37,3 +37,18 @@ test('alerts count each aircraft once and preserve highest unacknowledged severi
   const alerts=F.alerts([{id:'1',online:true},{id:'2',online:false}],list);
   assert.equal(alerts.size,2);assert.equal(alerts.get('1').severity,'P1');assert.equal(alerts.get('2').type,'offline');
 });
+test('alert urgency, task stage and missing telemetry have distinct cues',()=>{
+  assert.deepEqual(['P0','P1','P2','P3'].map(severity=>F.alarm({severity,type:'link'}).tone),['red','red','yellow','green']);
+  assert.deepEqual(['pending','running','paused','completed','failed'].map(s=>F.signal(s).tone),['neutral','yellow','yellow','green','red']);
+  assert.notEqual(F.signal('paused').text,F.signal('running').text);
+  const byId=F.alerts([{id:'1',online:true},{id:'2',online:false,linkState:'connected'}],
+    ['link','link','battery'].map(type=>({vehicleId:'1',type,severity:'P2'})));
+  assert.equal(byId.get('2').type,'stale');
+  assert.equal(F.breakdown([byId.get('1')]),'链路×1 低电量×1');
+});
+test('mixed labels are explicitly opt-in and never mutate UE types',()=>{
+  const vehicles=['1','2','3','4'].map(id=>({id,type:'multirotor'}));
+  assert.deepEqual(vehicles.map(v=>F.model(v,true)),['多旋翼','固定翼','复合翼','多旋翼']);
+  assert.ok(vehicles.every(v=>F.model(v)==='多旋翼'));
+  assert.equal(F.model({id:'9'}),'未知');
+});

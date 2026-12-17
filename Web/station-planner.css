@@ -48,13 +48,6 @@ nav button{background:transparent;border-color:transparent;min-height:32px;paddi
 .in{left:-13px}.out{right:-13px}
 #reviewList{max-height:42vh;overflow:auto}
 #reviewList p{border-bottom:1px solid var(--border);margin:0;padding:7px 0}
-#pickDialog{text-align:center;padding:12px}
-#wheel{position:relative;width:min(360px,82vw);height:min(300px,52vh);margin:8px auto;background:radial-gradient(closest-side,transparent 65%,#234052 66%,#0d2635 82%,transparent 83%)}
-#wheel button{position:absolute;transform:translate(-50%,-50%);font-size:14px;padding:6px 9px;white-space:nowrap}
-#wheel .centre{left:50%;top:50%;color:var(--mint)}
-#wheel.long{display:flex;flex-wrap:wrap;gap:6px;overflow:auto;background:none;align-content:start}
-#wheel.long button{position:static;transform:none}
-#pickHint{margin:3px}
 #banner{z-index:4}
 @media(max-height:650px){
   #editor{padding:8px 11px;gap:6px}#selection,#properties,#taskDock{padding-top:5px}
