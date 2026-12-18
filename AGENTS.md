@@ -1,13 +1,13 @@
 # Swarm-UE 协作说明
 
-本目录是双人协作的 UE 源工程，长期保留。独立运行包和交付归档由项目负责人单独保管。清理开发目录前需获得负责人明确同意。
-
 ## 两端 Codex 的开工约定
 
 1. 先确认仓库、当前分支和工作区状态。保留未提交改动，按本次任务确认负责的模块，不替另一方切换分支或发布。
-2. 双方共用 [main 上的项目规范](https://github.com/alyxr335/Swarm-UE/blob/main/AGENTS.md) 和 [协作手册](https://github.com/alyxr335/Swarm-UE/blob/main/docs/COLLABORATION.md)。在开发分支开工时，先核对 origin 指向本仓库，再按手册用 Git 读取最新规范和相关备忘。记录所读的 main 短哈希，读取规范无需合并代码。离线时说明使用的版本，不能核实的约定列为待确认。
+2. 双方共用 [main 上的项目规范](https://github.com/alyxr335/Swarm-UE/blob/main/AGENTS.md) 和 [协作手册](https://github.com/alyxr335/Swarm-UE/blob/main/docs/COLLABORATION.md)。核对 origin 指向 alyxr335/Swarm-UE 后，执行 `git fetch --no-tags origin main`，用 `git show origin/main:路径` 依次读取 `AGENTS.md`、`docs/COLLABORATION.md`、`docs/PROJECT-NOTES.md`。记录所读的 main 短哈希，读取规范无需合并代码。离线时说明使用的版本，不能核实的约定列为待确认。
 3. 对照当前分支的模块文档，明确本次目标、涉及文件、对另一方的影响和验收方法。发现接口或规范冲突时先列出具体差异，保留双方原文，先做不受影响的工作。
 4. 完成时同步维护相关文档，按手册交接改动、验证证据、未验证项和对方下一步。通过检查不等于另一方已经验收。只在获得当前操作者对具体操作的授权后推送或对外发布。
+
+本目录是双人协作的 UE 源工程，长期保留。独立运行包和交付归档由项目负责人单独保管。清理开发目录前需获得负责人明确同意。
 
 ## 研究与设计原则
 
